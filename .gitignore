@@ -1,0 +1,56 @@
+# Regla del proyecto: nada de agentes o asistentes de IA se sube al repositorio
+.claude/
+.claude-mem/
+CLAUDE.md
+CLAUDE.local.md
+.agents/
+AGENTS.md
+AGENTS.override.md
+.codex/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.gemini/
+GEMINI.md
+.aider*
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+.github/agents/
+.mcp.json
+
+# Credenciales (solo se sube la plantilla .env.example)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+
+# Dependencias
+node_modules/
+
+# Archivos generados
+build/
+dist/
+.react-router/
+.wrangler/
+*.tsbuildinfo
+coverage/
+
+# Copias de la base de datos: contienen datos personales
+*.dump
+*.backup
+
+# Registros
+*.log
+
+# Sistema operativo y editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
