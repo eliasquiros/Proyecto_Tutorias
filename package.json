@@ -1,0 +1,32 @@
+{
+  "name": "proyecto-tutorias",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "preview": "react-router build && vite preview",
+    "typecheck": "wrangler types && react-router typegen && tsc",
+    "deploy": "react-router build && wrangler deploy"
+  },
+  "dependencies": {
+    "isbot": "^5.2.10",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.8"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.4",
+    "@react-router/dev": "^7.18.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -39,6 +39,7 @@ dist/
 .react-router/
 .wrangler/
 *.tsbuildinfo
+worker-configuration.d.ts
 coverage/
 
 # Copias de la base de datos: contienen datos personales
