@@ -1,17 +1,17 @@
 # Modelo de datos del MVP
 
-Describe qué guarda la plataforma y cómo se relaciona. Es el modelo **conceptual acordado en diciembre de 2026**, no lo que ya está construido. Las reglas del servicio están en [HISTORIAS_DE_USUARIO.md](HISTORIAS_DE_USUARIO.md) y las herramientas en [ARQUITECTURA.md](ARQUITECTURA.md).
+Describe qué guarda la plataforma y cómo se relaciona. Es el modelo **conceptual acordado en diciembre de 2026**, no lo que ya está construido. Su versión en SQL está en `src/backend/db/schema.sql`, en la rama `Develop`. Las reglas del servicio están en [HISTORIAS_DE_USUARIO.md](HISTORIAS_DE_USUARIO.md) y las herramientas en [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ## Las ideas principales
 
 - **Un tutor es un usuario con datos adicionales.** Todos se registran igual; `tutores` extiende a `usuarios` uno a uno.
-- **El rol da permisos, no dice quién es tutor.** Solo hay `usuario`, que es el rol por defecto, y `administrador`. Se es tutor de un curso cuando ese curso está aprobado en `tutor_cursos`.
-- **Una sesión es la tutoría; una reserva es el lugar de una persona en ella.** Una sesión individual tiene una reserva y una grupal, hasta cuatro.
+- **El rol da permisos, no dice quién es tutor.** Solo hay `usuario`, que es el rol por defecto, y `administrador`. Se es tutor de un curso cuando ese curso está aprobado en `tutores_cursos`.
+- **Una sesión es la tutoría; una reserva une a una persona con ella.** Las reservas se guardan en `usuarios_sesiones`: una sesión individual tiene una fila y una grupal, hasta cuatro. Así se sabe quiénes forman un grupo.
 - **El dinero cuelga de la reserva, nunca del grupo.** Así se sabe quién pagó y a quién devolverle.
 
 El camino de una tutoría es:
 
-| `horarios` | `sesiones` | `reservas` | `pagos` |
+| `horarios` | `sesiones` | `usuarios_sesiones` | `pagos` |
 |---|---|---|---|
 | Cuándo puede el tutor | Qué tutoría se dará | Quién va a asistir | Qué dinero se envió |
 
@@ -24,28 +24,28 @@ erDiagram
   roles ||--o{ usuarios : "tiene"
   usuarios |o--o{ usuarios : "invita a"
   usuarios ||--o| tutores : "puede ser"
-  usuarios ||--o{ reservas : "hace"
-  tutores ||--o{ tutor_cursos : "enseña"
-  cursos ||--o{ tutor_cursos : "es enseñado en"
+  usuarios ||--o{ usuarios_sesiones : "hace"
+  tutores ||--o{ tutores_cursos : "enseña"
+  cursos ||--o{ tutores_cursos : "es enseñado en"
   tutores ||--o{ horarios : "publica"
-  lugares |o--o{ horarios : "recibe"
   horarios ||--o{ sesiones : "se ocupa con"
   cursos ||--o{ sesiones : "es el tema de"
-  sesiones ||--|{ reservas : "agrupa"
+  sesiones ||--|{ usuarios_sesiones : "agrupa"
 ```
 
 **Dinero y cierre**
 
 ```mermaid
 erDiagram
-  sesiones ||--|{ reservas : "agrupa"
+  sesiones ||--|{ usuarios_sesiones : "agrupa"
   sesiones ||--o{ materiales : "comparte"
+  usuarios_sesiones ||--o| cancelaciones_reserva : "puede tener"
   sesiones ||--o{ reportes : "puede tener"
   sesiones ||--o| pagos_a_tutores : "genera"
-  reservas ||--o{ pagos : "se paga con"
-  reservas ||--o{ devoluciones : "puede generar"
-  reservas ||--o| resenas : "recibe"
-  reservas |o--o| descuentos : "usa"
+  usuarios_sesiones ||--o{ pagos : "se paga con"
+  usuarios_sesiones ||--o{ devoluciones : "puede generar"
+  usuarios_sesiones ||--o| resenas : "recibe"
+  usuarios_sesiones |o--o| descuentos : "usa"
   usuarios ||--o{ descuentos : "recibe"
   motivos_descuento ||--o{ descuentos : "explica"
 ```
@@ -61,7 +61,7 @@ Todas tienen un identificador y su fecha de creación. La flecha **→** indica 
 | Tabla | Qué guarda |
 |---|---|
 | `roles` | Nombre: `usuario` o `administrador` |
-| `usuarios` | → rol, nombre, apellidos, correo (único), username (único), fecha de nacimiento, teléfono, cuándo aceptó las condiciones, código de invitación (único, 6 dígitos), → usuario que lo invitó (opcional), cuándo y por qué se suspendió |
+| `usuarios` | Número de 9 dígitos al azar que lo identifica, → rol, nombre, apellidos, correo (único), username (único), fecha de nacimiento, teléfono, cuándo aceptó las condiciones, código de invitación (único, 6 dígitos), → usuario que lo invitó (opcional), cuándo y por qué se suspendió |
 | `credenciales` | → usuario, proveedor (contraseña o Google), hash de la contraseña |
 | `accesos` | → usuario, token, vencimiento. Es la sesión de la cuenta; se llama así para no confundirla con la tutoría |
 | `verificaciones` | Hash del enlace enviado al correo y su vencimiento |
@@ -72,17 +72,17 @@ Todas tienen un identificador y su fecha de creación. La flecha **→** indica 
 |---|---|
 | `tutores` | → usuario, presentación, foto, modalidad, teléfono de SINPE y su titular |
 | `cursos` | Nombre, precio individual, precio por persona con 4 y con 3, activo |
-| `tutor_cursos` | → tutor, → curso, nota, prueba de la nota, estado, motivo de rechazo, → quién la revisó y cuándo |
-| `lugares` | Nombre, dirección, capacidad, costo, activo |
-| `horarios` | → tutor, → lugar (vacío si es virtual), inicio, fin, modalidad, acepta grupo |
+| `tutores_cursos` | → tutor, → curso, nota, prueba de la nota, estado, motivo de rechazo, → quién la revisó y cuándo |
+| `horarios` | → tutor, inicio, fin, modalidad, acepta grupo |
 
 ### Reservas
 
 | Tabla | Qué guarda |
 |---|---|
-| `sesiones` | → horario, → curso, → lugar final, modalidad final, tipo (`individual` o `grupal`), estado, enlace de la llamada, código del grupo, fecha límite del grupo, costo del espacio, motivo de cancelación, → quién canceló y cuándo |
-| `reservas` | → sesión, → estudiante, es organizador, estado, precio acordado, fecha límite de pago, temas a repasar, aceptó seguir con 3, asistencia, motivo de cancelación, → quién canceló y cuándo |
-| `materiales` | → sesión, título, enlace |
+| `sesiones` | → horario, → curso, modalidad final, tipo (`individual` o `grupal`), estado, código del grupo, fecha límite del grupo, motivo de cancelación, → quién canceló y cuándo |
+| `usuarios_sesiones` | La reserva: → sesión, → estudiante, es organizador, estado, precio acordado, fecha límite de pago, temas a repasar, aceptó seguir con 3, asistencia |
+| `cancelaciones_reserva` | → reserva (única), motivo, → quién canceló y cuándo |
+| `materiales` | → sesión, tipo (`llamada` o `material`), título, enlace. La llamada la ve quien tiene la reserva confirmada; el material, quien asistió |
 
 ### Dinero
 
@@ -115,8 +115,8 @@ El tipo se guarda porque contar reservas no basta: un grupo recién creado tambi
 
 Se cumplen aunque dos personas actúen al mismo tiempo.
 
-- **Horarios:** un tutor no tiene horarios que choquen, y un lugar no se usa dos veces a la misma hora.
-- **Sesiones:** un horario tiene una sola sesión activa. Las canceladas o vencidas quedan como historial.
+- **Horarios:** un tutor no tiene horarios que choquen.
+- **Sesiones:** un horario tiene una sola sesión activa, y una sesión, un solo enlace de llamada. Las canceladas o vencidas quedan como historial.
 - **Reservas:** una persona tiene una sola reserva por sesión, y un grupo no pasa de 4 reservas vigentes.
 - **Reseñas:** una reserva tiene una sola reseña.
 - **Invitaciones:** un código sirve para 2 personas en total, y nadie usa el suyo.
@@ -125,7 +125,7 @@ Se cumplen aunque dos personas actúen al mismo tiempo.
 
 ## Datos que se copian a propósito
 
-- **Precio en `reservas` y monto en `descuentos`:** si cambian en `cursos` o `motivos_descuento`, lo ya entregado no se altera.
+- **Precio en `usuarios_sesiones` y monto en `descuentos`:** si cambian en `cursos` o `motivos_descuento`, lo ya entregado no se altera.
 - **SINPE en `devoluciones`:** el estudiante solo lo indica si va a recibir dinero, y queda registrado a dónde se envió.
 
 ## Datos que no se guardan porque se calculan
@@ -143,6 +143,6 @@ Se cumplen aunque dos personas actúen al mismo tiempo.
 
 ## Lo que falta definir
 
-- **P12** puede cambiar dónde se guarda el costo del espacio.
+- **Lugares:** por ahora no se guardan. Antes de ofrecer sesiones presenciales hay que decidir cómo se indica el lugar (HU-17, HU-41, HU-58) y quién paga el espacio (P12).
 - **HU-47** necesitará guardar el segundo paso de los administradores, según cómo se proteja su panel.
 - **HU-15**, avisos de nuevos horarios, es deseable y no tiene tabla todavía.
