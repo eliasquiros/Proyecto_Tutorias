@@ -5,12 +5,11 @@ import { redirect } from "react-router";
 import { enviarCorreo } from "~/backend/integrations/correo";
 import { auth, PREFIJO_DE_COOKIES } from "./cuentas.auth";
 import * as repositorio from "./cuentas.repository";
+import { revisarContrasena } from "./cuentas.contrasena";
 import {
-  ERROR_DE_CONTRASENA,
   ERROR_DE_CORREO,
   normalizarCorreo,
   obtenerDestinoSeguro,
-  tieneLargoDeContrasena,
   validarNombreCompleto,
   validarDatosDeRegistro,
   validarDatosPersonales,
@@ -84,7 +83,6 @@ export async function cambiarContrasena(
   token: string,
   contrasenaNueva: string,
 ): Promise<{ cookies?: Headers; error?: string }> {
-  if (!tieneLargoDeContrasena(contrasenaNueva)) return { error: ERROR_DE_CONTRASENA };
   const hashDelEnlace = calcularHashDelEnlace(token);
   if (await superaLimite(solicitud, env.LIMITE_ENTRADAS_POR_CUENTA, hashDelEnlace)) {
     return { error: ERROR_DE_INTENTOS };
@@ -92,13 +90,16 @@ export async function cambiarContrasena(
 
   async function cambiarSiElEnlaceSirve() {
     const usuario = await repositorio.buscarUsuarioPorRecuperacion(hashDelEnlace);
-    if (!usuario?.correo) return null;
+    if (!usuario?.correo) return { error: ERROR_DE_ENLACE };
+    const error = revisarContrasena(contrasenaNueva, usuario);
+    if (error) return { error };
+
     const { id, correo } = usuario;
     await repositorio.cambiarContrasena(id, correo, await (await auth.$context).password.hash(contrasenaNueva));
-    return iniciarSesion(solicitud, correo, contrasenaNueva);
+    const cookies = await iniciarSesion(solicitud, correo, contrasenaNueva);
+    return cookies ? { cookies } : { error: ERROR_DE_ENLACE };
   }
-  const cookies = await conDuracionMinima(cambiarSiElEnlaceSirve());
-  return cookies ? { cookies } : { error: ERROR_DE_ENLACE };
+  return conDuracionMinima(cambiarSiElEnlaceSirve());
 }
 
 /** El error es el mismo si no existe la cuenta, si no tiene contraseña o si está equivocada. */

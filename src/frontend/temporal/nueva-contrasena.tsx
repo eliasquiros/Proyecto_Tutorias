@@ -1,6 +1,7 @@
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { cambiarContrasena, obtenerDestinoSeguro } from "~/backend/modules/cuentas/cuentas.service";
 import type { Route } from "./+types/nueva-contrasena";
+import { CampoDeContrasenaNueva } from "./campo-de-contrasena-nueva";
 
 export async function action({ request }: Route.ActionArgs) {
   const parametros = new URL(request.url).searchParams;
@@ -22,16 +23,7 @@ export default function NuevaContrasena({ actionData }: Route.ComponentProps) {
       <h1 className="text-2xl font-semibold">Creá una contraseña nueva</h1>
       <p className="mt-2">Al guardarla vas a entrar a tu cuenta y se cerrarán las sesiones abiertas en otros dispositivos.</p>
       <Form method="post" className="mt-4 grid gap-2">
-        <label htmlFor="contrasena">Contraseña nueva (mínimo 10 caracteres)</label>
-        <input
-          id="contrasena"
-          name="contrasena"
-          type="password"
-          minLength={10}
-          autoComplete="new-password"
-          required
-          className="border p-2"
-        />
+        <CampoDeContrasenaNueva etiqueta="Contraseña nueva" />
         <button disabled={enviando} className="border p-2">{enviando ? "Guardando…" : "Guardar y entrar"}</button>
       </Form>
       {actionData && (

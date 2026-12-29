@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { revisarContrasena } from "./cuentas.contrasena.ts";
 
 export type NombreCompleto = { nombre: string; apellidos: string };
 /** Lo que se pide a toda persona nueva, entre con contraseña o con Google. */
@@ -10,8 +11,8 @@ export type DatosPersonales = NombreCompleto & {
 export type DatosDeRegistro = DatosPersonales & { correo: string; contrasena: string };
 
 export const DESTINO_POR_DEFECTO = "/mi-cuenta";
+export const ERROR_DE_EDAD = "Para usar Tutorías tenés que haber cumplido 18 años.";
 export const ERROR_DE_CORREO = "Revisá el correo: parece que está mal escrito.";
-export const ERROR_DE_CONTRASENA = "La contraseña debe tener de 10 a 128 caracteres.";
 
 /** Solo acepta páginas de este sitio, para que un enlace manipulado no lleve a otro. */
 export function obtenerDestinoSeguro(destinoPedido: string | null) {
@@ -49,6 +50,7 @@ export function validarDatosPersonales(datosRecibidos: DatosPersonales) {
     return { error: "El nombre de usuario lleva de 3 a 20 letras sin tilde, números, puntos o guiones bajos." };
   }
   if (!esFechaDeNacimientoPosible(fechaNacimiento)) return { error: "Revisá tu fecha de nacimiento." };
+  if (!esMayorDeEdad(fechaNacimiento)) return { error: ERROR_DE_EDAD };
 
   const codigoDeInvitacion = datosRecibidos.codigoDeInvitacion.trim();
   return { datos: { ...nombreCompleto, username, fechaNacimiento, codigoDeInvitacion } };
@@ -62,12 +64,9 @@ export function validarDatosDeRegistro(datosRecibidos: DatosDeRegistro) {
   if (!correo) return { error: ERROR_DE_CORREO };
 
   const { contrasena } = datosRecibidos;
-  if (!tieneLargoDeContrasena(contrasena)) return { error: ERROR_DE_CONTRASENA };
+  const errorDeContrasena = revisarContrasena(contrasena, { ...datosPersonales, correo });
+  if (errorDeContrasena) return { error: errorDeContrasena };
   return { datos: { ...datosPersonales, correo, contrasena } };
-}
-
-export function tieneLargoDeContrasena(contrasena: string) {
-  return contrasena.length >= 10 && contrasena.length <= 128;
 }
 
 function limpiarEspacios(texto: string) {
@@ -76,6 +75,13 @@ function limpiarEspacios(texto: string) {
 
 function tieneLargoDeNombre(texto: string) {
   return texto.length >= 2 && texto.length <= 80;
+}
+
+/** Usa la fecha de Costa Rica: el servidor va adelantado y aceptaría a alguien horas antes de su cumpleaños. */
+function esMayorDeEdad(fechaNacimiento: string) {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_Rica" }).format(new Date()); // AAAA-MM-DD
+  const [anio, mesYDia] = [Number(hoy.slice(0, 4)), hoy.slice(4)];
+  return fechaNacimiento <= `${anio - 18}${mesYDia}`;
 }
 
 function esFechaDeNacimientoPosible(fecha: string) {

@@ -49,10 +49,16 @@ export async function guardarRecuperacionDeContrasena(hashDelEnlace: string, usu
   ]);
 }
 
-/** Devuelve a quién pertenece un enlace vigente para crear una contraseña nueva. */
+/** Devuelve a quién pertenece un enlace vigente, con los datos que su contraseña nueva no debería repetir. */
 export async function buscarUsuarioPorRecuperacion(hashDelEnlace: string) {
   const [usuario] = await baseDeDatos
-    .select({ id: usuarios.id, correo: usuarios.email })
+    .select({
+      id: usuarios.id,
+      correo: usuarios.email,
+      nombre: usuarios.name,
+      apellidos: usuarios.apellidos,
+      username: usuarios.username,
+    })
     .from(recuperacionesDeContrasena)
     .innerJoin(usuarios, eq(usuarios.id, recuperacionesDeContrasena.usuarioId))
     .where(

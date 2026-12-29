@@ -107,6 +107,7 @@ Antes del lanzamiento se practica una restauración completa.
 - **Plan B manual:** aviso en la app y reservas por WhatsApp, registradas después en el sistema.
 - **Congelamiento:** no se publican cambios grandes en semana de exámenes.
 - **Pruebas** en un entorno separado con una copia de la base de datos.
+- **Pendiente:** pruebas automáticas del registro, del ingreso con contraseña y con Google, y de las cuentas eliminadas. Hoy solo se prueban las validaciones. Propuesta por aprobar: PGlite, una base de datos en memoria que no toca datos reales.
 
 **Regla:** ninguna caída debe dejar a un estudiante sin su tutoría.
 

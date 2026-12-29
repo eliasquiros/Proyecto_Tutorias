@@ -15,7 +15,7 @@ export function CamposPersonales({ nombre = "", apellidos = "" }: Props) {
   return (
     <>
       <CamposDeNombre nombre={nombre} apellidos={apellidos} />
-      <label htmlFor="fechaNacimiento">Fecha de nacimiento</label>
+      <label htmlFor="fechaNacimiento">Fecha de nacimiento (tenés que haber cumplido 18 años)</label>
       <input
         id="fechaNacimiento"
         name="fechaNacimiento"

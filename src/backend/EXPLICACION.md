@@ -31,7 +31,7 @@ Dentro de un módulo no se crean más carpetas. El trabajo se divide en dos arch
 - **`reservas.service.ts`** decide. Por ejemplo, si un horario todavía se puede reservar.
 - **`reservas.repository.ts`** consulta y guarda. Es el único que habla con la base de datos.
 
-Si una parte crece o necesita probarse sola, va en otro archivo del mismo módulo. En `cuentas/`, `cuentas.auth.ts` configura la herramienta de inicio de sesión (Better Auth) y `cuentas.validacion.ts` revisa lo que escribe el usuario. Las pruebas van junto al archivo que comprueban y terminan en `.test.ts`.
+Si una parte crece o necesita probarse sola, va en otro archivo del mismo módulo. En `cuentas/`, `cuentas.auth.ts` configura la herramienta de inicio de sesión (Better Auth), `cuentas.validacion.ts` revisa lo que escribe el usuario y `cuentas.contrasena.ts` decide si una contraseña es difícil de adivinar. Las pruebas van junto al archivo que comprueban y terminan en `.test.ts`.
 
 ## Las tablas
 

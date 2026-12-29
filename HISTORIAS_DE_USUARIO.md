@@ -69,6 +69,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 ### HU-06. Recuperar mi contraseña
 **Esencial** · Como usuario, quiero recibir un enlace en mi correo para crear una contraseña nueva, para volver a entrar si la olvidé.
 - El enlace sirve una sola vez y el correo indica cuándo vence.
+- La contraseña nueva cumple las mismas reglas que al registrarse (HU-07).
 - Si no llega o venció, puedo pedir otro y se me sugiere revisar el correo no deseado.
 - Al guardar la contraseña nueva entro a mi cuenta, y se cierran las sesiones abiertas en otros dispositivos.
 - Si entraba con Google, también puedo crear una contraseña para la misma cuenta.
@@ -79,6 +80,8 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - Primero completo el registro: nombre, apellidos, fecha de nacimiento, correo, nombre de usuario y contraseña. Se explica para qué se usan.
 - Al final confirmo mi correo con un enlace y mi contraseña. Hasta entonces la cuenta no se crea, y puedo pedir que me lo envíen otra vez.
 - Si el correo ya tiene cuenta, la pantalla no lo dice: se avisa a su dueño por correo.
+- Solo puedo registrarme si ya cumplí 18 años, también si entro con Google.
+- La contraseña lleva de 10 a 128 caracteres, con al menos 2 números y un símbolo. Se rechaza si es fácil de adivinar: basada en mis datos, en palabras comunes o en series como 12345.
 - A quien entra con Google no se le pide contraseña ni confirmar el correo. Hasta completar sus datos no puede usar las páginas privadas.
 - El nombre de usuario no se puede repetir. Si está ocupado, se me avisa sin perder lo que escribí.
 - Puedo escribir el código de invitación de otra persona (HU-68).
@@ -557,7 +560,7 @@ El atraso del estudiante cuenta como tiempo de su sesión: si era de 2 a 4 y lle
 
 ## Decisiones pendientes
 
-**Bloquean el inicio de las etapas 3 y 4:** P1, P2 y P7. La P3 ya se resolvió en la [política de cancelación](#política-de-cancelación).
+**Bloquean el inicio de las etapas 3 y 4:** P1, P2 y P7. La P3 ya se resolvió en la [política de cancelación](#política-de-cancelación), y la P10, en la HU-07: hay que tener 18 años cumplidos.
 
 | # | Decisión | Afecta a |
 |---|---|---|
@@ -569,7 +572,6 @@ El atraso del estudiante cuenta como tiempo de su sesión: si era de 2 a 4 y lle
 | P7 | Plazo máximo para revisar pagos | HU-27 |
 | P8 | Cómo se contactan tutor y estudiante el día de la sesión, y si se comparten teléfonos | HU-30 |
 | P9 | Cuánto tiempo se guardan comprobantes, pruebas de nota y datos personales | HU-04, HU-12 |
-| P10 | Si se aceptan menores de edad y con qué condiciones | Términos y registro |
 | P11 | Obligaciones tributarias: quién emite comprobante y por qué monto. Requiere asesoría | Pagos y comisión |
 | P12 | Quién paga el espacio y qué pasa con ese costo si se cancela | HU-17, HU-21 |
 | P13 | Quién atiende el contacto y en cuánto tiempo, sobre todo en semanas de exámenes | HU-02 |

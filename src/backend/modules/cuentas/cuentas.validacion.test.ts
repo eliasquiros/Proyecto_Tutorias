@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   DESTINO_POR_DEFECTO,
+  ERROR_DE_EDAD,
   normalizarCorreo,
   obtenerDestinoSeguro,
   validarDatosDeRegistro,
@@ -12,7 +13,7 @@ const registroValido = {
   apellidos: "Mora Solís",
   correo: "ana@gmail.com",
   username: "ana.mora",
-  contrasena: "una clave larga",
+  contrasena: "una clave larga 27!",
   fechaNacimiento: "2005-03-10",
   codigoDeInvitacion: "",
 };
@@ -58,4 +59,13 @@ test("no se aceptan fechas de nacimiento inexistentes ni futuras", () => {
   for (const fechaNacimiento of ["2005-02-30", "2999-01-01", ""]) {
     assert.ok(validarDatosDeRegistro({ ...registroValido, fechaNacimiento }).error, fechaNacimiento);
   }
+});
+
+test("solo se registra quien ya cumplió 18 años, según la fecha de Costa Rica", (contexto) => {
+  // En Costa Rica todavía es 14 de marzo de 2026
+  contexto.mock.timers.enable({ apis: ["Date"], now: new Date("2026-03-15T03:00:00Z") });
+  const obtenerError = (fechaNacimiento: string) => validarDatosDeRegistro({ ...registroValido, fechaNacimiento }).error;
+
+  assert.equal(obtenerError("2008-03-14"), undefined);
+  assert.equal(obtenerError("2008-03-15"), ERROR_DE_EDAD);
 });

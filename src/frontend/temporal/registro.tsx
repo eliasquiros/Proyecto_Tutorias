@@ -2,6 +2,7 @@ import { data, Form, useNavigation } from "react-router";
 import { registrarse } from "~/backend/modules/cuentas/cuentas.service";
 import type { Route } from "./+types/registro";
 import { BotonDeGoogle } from "./boton-de-google";
+import { CampoDeContrasenaNueva } from "./campo-de-contrasena-nueva";
 import { AceptarCondiciones, CamposPersonales, leerDatosPersonales } from "./campos-personales";
 
 export async function action({ request }: Route.ActionArgs) {
@@ -48,16 +49,7 @@ export default function Registro({ actionData }: Route.ComponentProps) {
           <CamposPersonales />
           <label htmlFor="correo">Correo</label>
           <input id="correo" name="correo" type="email" autoComplete="email" required className="border p-2" />
-          <label htmlFor="contrasena">Contraseña (mínimo 10 caracteres)</label>
-          <input
-            id="contrasena"
-            name="contrasena"
-            type="password"
-            minLength={10}
-            autoComplete="new-password"
-            required
-            className="border p-2"
-          />
+          <CampoDeContrasenaNueva etiqueta="Contraseña" />
           <AceptarCondiciones />
           <button disabled={enviando} className="border p-2">{enviando ? "Registrando…" : "Registrarme"}</button>
         </Form>
