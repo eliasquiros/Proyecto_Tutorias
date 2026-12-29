@@ -63,7 +63,7 @@ Para usar las cuentas, completa además en `.env`:
 - `BETTER_AUTH_SECRET`: un texto secreto al azar, de 32 caracteres o más.
 - `BETTER_AUTH_URL`: `http://localhost:5173`.
 
-Sin `RESEND_API_KEY` no se envían correos: el enlace de acceso aparece en la terminal.
+Sin `RESEND_API_KEY` no se envían correos: su contenido aparece en la terminal.
 
 Antes de abrir un pull request, ejecuta `npm test`, `npm run typecheck` y `npm run build`.
 

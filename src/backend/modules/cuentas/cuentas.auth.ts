@@ -1,13 +1,10 @@
-import { env, waitUntil } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { magicLink } from "better-auth/plugins";
 import { baseDeDatos } from "~/backend/db/conexion";
 import { accesos, credenciales, usuarios, verificaciones } from "~/backend/db/esquema";
-import { enviarCorreo } from "~/backend/integrations/correo";
 
 export const PREFIJO_DE_COOKIES = "tutorias";
-const MINUTOS_DE_VALIDEZ_DEL_ENLACE = 15;
 
 // Se usa solo desde el servidor. No publicar `auth.handler`: sus rutas devuelven el token de sesión.
 export const auth = betterAuth({
@@ -43,24 +40,4 @@ export const auth = betterAuth({
   },
   // Solo el mensaje: los demás argumentos pueden traer datos personales
   logger: { log: (nivel, mensaje) => console.log(`[acceso] ${nivel}: ${mensaje}`) },
-  plugins: [
-    magicLink({
-      expiresIn: MINUTOS_DE_VALIDEZ_DEL_ENLACE * 60,
-      storeToken: "hashed",
-      disableSignUp: true,
-      sendMagicLink({ email, token, metadata }) {
-        const enlace = new URL("/entrar/confirmar", env.BETTER_AUTH_URL);
-        enlace.searchParams.set("token", token);
-        enlace.searchParams.set("volverA", metadata?.volverA);
-        // Se envía después de responder, para que la demora del correo no se note en la respuesta
-        waitUntil(
-          enviarCorreo({
-            destinatario: email,
-            asunto: "Tu enlace para entrar a Tutorías",
-            texto: `Abrí este enlace para entrar:\n${enlace}\n\nSirve una sola vez y vence en ${MINUTOS_DE_VALIDEZ_DEL_ENLACE} minutos.\nSi no lo pediste, ignorá este correo.`,
-          }),
-        );
-      },
-    }),
-  ],
 });

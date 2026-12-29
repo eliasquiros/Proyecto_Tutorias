@@ -4,7 +4,7 @@
   "main": "./src/backend/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // Sin los parámetros de las direcciones, porque uno de ellos es el enlace de acceso
+  // Sin los parámetros de las direcciones, porque algunos permiten entrar a una cuenta
   "observability": { "enabled": true, "redact_query_string": true },
   // Nombres de los valores que cada entorno debe definir (en desarrollo, en .env)
   "secrets": {

@@ -63,13 +63,14 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - La primera vez se crea la cuenta; después se entra a la misma.
 - Se acepta cualquier cuenta de Google, sin exigir correo del TEC.
 - Si se cancela o falla el ingreso, se muestra un mensaje y se puede reintentar.
-- *Mientras tanto:* se entra con el correo (HU-06) o con contraseña (HU-67).
+- *Mientras tanto:* se entra con contraseña (HU-67).
 
-### HU-06. Entrar con un enlace al correo
-**Esencial** · Como usuario, quiero recibir un enlace de acceso en mi correo, para entrar si olvidé mi contraseña.
+### HU-06. Recuperar mi contraseña
+**Esencial** · Como usuario, quiero recibir un enlace en mi correo para crear una contraseña nueva, para volver a entrar si la olvidé.
 - El enlace sirve una sola vez y el correo indica cuándo vence.
 - Si no llega o venció, puedo pedir otro y se me sugiere revisar el correo no deseado.
-- Si ese correo ya tiene cuenta con Google, entro a la misma cuenta.
+- Al guardar la contraseña nueva entro a mi cuenta, y se cierran las sesiones abiertas en otros dispositivos.
+- Si entraba con Google, también puedo crear una contraseña para la misma cuenta.
 - La respuesta es la misma tenga o no cuenta ese correo.
 
 ### HU-07. Completar mis datos y aceptar las condiciones
@@ -118,7 +119,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - Puedo usar mi correo o mi nombre de usuario.
 - Si algo no coincide, el mensaje es el mismo y no indica cuál dato falló ni si la cuenta existe.
 - Tras varios intentos seguidos, debo esperar antes de probar de nuevo.
-- Si la olvidé, puedo entrar con un enlace al correo (HU-06).
+- Si la olvidé, puedo crear otra desde mi correo (HU-06).
 
 ---
 

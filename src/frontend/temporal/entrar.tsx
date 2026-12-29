@@ -45,7 +45,7 @@ export default function Entrar({ actionData }: Route.ComponentProps) {
       {actionData && <p role="alert" className="mt-4">{actionData.error}</p>}
       <p className="mt-4 flex gap-4">
         <Link to={`/registro${search}`} className="underline">Crear cuenta</Link>
-        <Link to={`/entrar/enlace${search}`} className="underline">Olvidé mi contraseña</Link>
+        <Link to={`/recuperar-contrasena${search}`} className="underline">Olvidé mi contraseña</Link>
       </p>
     </>
   );

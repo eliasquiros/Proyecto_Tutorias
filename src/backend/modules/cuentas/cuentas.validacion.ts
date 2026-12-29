@@ -11,6 +11,7 @@ export type DatosDeRegistro = DatosDeContacto & {
 
 export const DESTINO_POR_DEFECTO = "/mi-cuenta";
 export const ERROR_DE_CORREO = "Revisá el correo: parece que está mal escrito.";
+export const ERROR_DE_CONTRASENA = "La contraseña debe tener de 10 a 128 caracteres.";
 
 /** Solo acepta páginas de este sitio, para que un enlace manipulado no lleve a otro. */
 export function obtenerDestinoSeguro(destinoPedido: string | null) {
@@ -52,13 +53,15 @@ export function validarDatosDeRegistro(datosRecibidos: DatosDeRegistro) {
   if (!/^[a-z0-9._]{3,20}$/.test(username)) {
     return { error: "El nombre de usuario lleva de 3 a 20 letras sin tilde, números, puntos o guiones bajos." };
   }
-  if (contrasena.length < 10 || contrasena.length > 128) {
-    return { error: "La contraseña debe tener de 10 a 128 caracteres." };
-  }
+  if (!tieneLargoDeContrasena(contrasena)) return { error: ERROR_DE_CONTRASENA };
   if (!esFechaDeNacimientoPosible(fechaNacimiento)) return { error: "Revisá tu fecha de nacimiento." };
 
   const codigoDeInvitacion = datosRecibidos.codigoDeInvitacion.trim();
   return { datos: { ...contacto, correo, username, contrasena, fechaNacimiento, codigoDeInvitacion } };
+}
+
+export function tieneLargoDeContrasena(contrasena: string) {
+  return contrasena.length >= 10 && contrasena.length <= 128;
 }
 
 function limpiarEspacios(texto: string) {

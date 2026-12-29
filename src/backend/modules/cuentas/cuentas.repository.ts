@@ -1,6 +1,6 @@
-import { and, count, eq, gt, lt, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, like, lt, sql } from "drizzle-orm";
 import { baseDeDatos } from "~/backend/db/conexion";
-import { credenciales, usuarios, verificaciones } from "~/backend/db/esquema";
+import { accesos, usuarios, verificaciones } from "~/backend/db/esquema";
 import type { DatosDeContacto } from "./cuentas.validacion";
 
 const USOS_POR_CODIGO_DE_INVITACION = 2;
@@ -24,23 +24,50 @@ export async function guardarDatosDeContacto(
     .where(eq(usuarios.id, usuarioId));
 }
 
-/** Aprovecha para borrar lo vencido, y así no conservar datos de quien nunca confirmó. */
-export async function guardarRegistroPendiente(hashDelEnlace: string, registro: RegistroPendiente, venceEn: Date) {
+/** Aprovecha para borrar lo vencido, y así no conservar datos de quien nunca usó su enlace. */
+export async function guardarEnlace(hashDelEnlace: string, contenido: string, venceEn: Date) {
   await baseDeDatos.batch([
     baseDeDatos.delete(verificaciones).where(lt(verificaciones.expiresAt, new Date())),
     baseDeDatos
       .insert(verificaciones)
-      .values({ identifier: hashDelEnlace, value: JSON.stringify(registro), expiresAt: venceEn }),
+      .values({ identifier: hashDelEnlace, value: contenido, expiresAt: venceEn }),
   ]);
 }
 
-export async function buscarRegistroPendiente(hashDelEnlace: string) {
-  const [verificacion] = await baseDeDatos
-    .select()
+export async function buscarEnlaceVigente(hashDelEnlace: string) {
+  const [enlace] = await baseDeDatos
+    .select({ contenido: verificaciones.value, creadoEn: verificaciones.createdAt })
     .from(verificaciones)
     .where(and(eq(verificaciones.identifier, hashDelEnlace), gt(verificaciones.expiresAt, new Date())));
-  if (!verificacion) return null;
-  return { registro: JSON.parse(verificacion.value) as RegistroPendiente, creadoEn: verificacion.createdAt };
+  return enlace;
+}
+
+/** Consulta que crea o reemplaza la contraseña. Better Auth la busca con estos valores de proveedor y cuenta. */
+function guardarContrasena(correo: string, hashDeContrasena: string) {
+  return baseDeDatos.execute(sql`
+    insert into credenciales (usuario_id, proveedor, cuenta_en_proveedor, hash_contrasena)
+    select id, 'credential', id::text, ${hashDeContrasena} from usuarios where correo = ${correo}
+    on conflict (proveedor, cuenta_en_proveedor)
+      do update set hash_contrasena = excluded.hash_contrasena, actualizado_en = now()
+  `);
+}
+
+/** Cierra además todas las sesiones y anula los otros enlaces pedidos, por si alguien más tenía acceso. */
+export async function cambiarContrasena(correo: string, hashDeContrasena: string) {
+  await baseDeDatos.batch([
+    guardarContrasena(correo, hashDeContrasena),
+    baseDeDatos
+      .delete(accesos)
+      .where(
+        inArray(
+          accesos.userId,
+          baseDeDatos.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.email, correo)),
+        ),
+      ),
+    baseDeDatos
+      .delete(verificaciones)
+      .where(and(like(verificaciones.identifier, "contrasena:%"), eq(verificaciones.value, correo))),
+  ]);
 }
 
 /**
@@ -63,11 +90,7 @@ export async function crearCuenta(
         codigoInvitacion,
         condicionesAceptadasEn,
       }),
-      // Better Auth busca la contraseña con estos valores de proveedor y cuenta
-      baseDeDatos.execute(sql`
-        insert into credenciales (usuario_id, proveedor, cuenta_en_proveedor, hash_contrasena)
-        select id, 'credential', id::text, ${hashDeContrasena} from usuarios where correo = ${correo}
-      `),
+      guardarContrasena(correo, hashDeContrasena),
       baseDeDatos.delete(verificaciones).where(eq(verificaciones.identifier, hashDelEnlace)),
     ]);
     return null;
