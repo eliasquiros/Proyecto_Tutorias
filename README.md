@@ -57,7 +57,15 @@ Requiere Node.js 22.19 o superior.
 2. Copia `.env.example` como `.env`. Para ver la página inicial no hace falta completar los valores.
 3. Ejecuta `npm run dev` y abre `http://localhost:5173`.
 
-Antes de abrir un pull request, ejecuta `npm run typecheck` y `npm run build`.
+Para usar las cuentas, completa además en `.env`:
+
+- `DATABASE_URL`: la conexión de una base de datos vacía en [Neon](https://neon.com). Crea sus tablas una sola vez con `npm run db:crear`.
+- `BETTER_AUTH_SECRET`: un texto secreto al azar, de 32 caracteres o más.
+- `BETTER_AUTH_URL`: `http://localhost:5173`.
+
+Sin `RESEND_API_KEY` no se envían correos: el enlace de acceso aparece en la terminal.
+
+Antes de abrir un pull request, ejecuta `npm test`, `npm run typecheck` y `npm run build`.
 
 El código está en `src/frontend` (páginas y componentes) y `src/backend` (lógica por módulos, base de datos e integraciones). Usa React Router, TypeScript y Tailwind sobre Cloudflare Workers.
 

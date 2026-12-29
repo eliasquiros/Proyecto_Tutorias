@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  DESTINO_POR_DEFECTO,
+  normalizarCorreo,
+  obtenerDestinoSeguro,
+  validarDatosDeRegistro,
+} from "./cuentas.validacion.ts";
+
+const registroValido = {
+  nombre: "Ana",
+  apellidos: "Mora Solís",
+  telefono: "88887777",
+  username: "ana.mora",
+  contrasena: "una clave larga",
+  fechaNacimiento: "2005-03-10",
+  codigoDeInvitacion: "",
+};
+
+test("un enlace manipulado no puede llevar a otro sitio después de entrar", () => {
+  const destinosPeligrosos = [
+    "https://otro.com",
+    "//otro.com",
+    "/\\otro.com",
+    "/a/..//otro.com",
+    "/\t/otro.com",
+    "javascript:alert(1)",
+  ];
+  for (const destino of destinosPeligrosos) {
+    assert.equal(obtenerDestinoSeguro(destino), DESTINO_POR_DEFECTO, destino);
+  }
+});
+
+test("después de entrar se vuelve a la página pedida, con sus parámetros", () => {
+  assert.equal(obtenerDestinoSeguro("/reservar?curso=1&tutor=2"), "/reservar?curso=1&tutor=2");
+});
+
+test("un mismo teléfono o nombre de usuario se guarda igual aunque se escriba distinto", () => {
+  const { datos } = validarDatosDeRegistro({
+    ...registroValido,
+    telefono: "+506 8888-7777",
+    username: " Ana.Mora ",
+  });
+  assert.equal(datos?.telefono, "88887777");
+  assert.equal(datos?.username, "ana.mora");
+});
+
+test("un nombre de usuario no puede parecer un correo, porque se confundirían al entrar", () => {
+  assert.ok(validarDatosDeRegistro({ ...registroValido, username: "ana@mora" }).error);
+});
+
+test("un correo que Better Auth rechaza se avisa como mal escrito, sin llegar a la pantalla de error", () => {
+  for (const correo of ["josé@gmail.com", "ana..mora@gmail.com", "ana@gmail.c"]) {
+    assert.equal(normalizarCorreo(correo), null, correo);
+  }
+  assert.equal(normalizarCorreo(" Ana@Gmail.com "), "ana@gmail.com");
+});
+
+test("no se aceptan fechas de nacimiento inexistentes ni futuras", () => {
+  for (const fechaNacimiento of ["2005-02-30", "2999-01-01", ""]) {
+    assert.ok(validarDatosDeRegistro({ ...registroValido, fechaNacimiento }).error, fechaNacimiento);
+  }
+});
