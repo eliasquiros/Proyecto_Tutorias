@@ -19,8 +19,8 @@ create table usuarios (
   -- 9 dígitos al azar: no revela cuántos usuarios hay ni permite adivinar otros
   id integer primary key default 100000000 + floor(random() * 900000000)::integer,
   rol_id smallint not null default 1 references roles,
-  correo text not null unique check (correo = lower(correo)),
-  correo_confirmado boolean not null default false,
+  activo boolean not null default true, -- falso si la persona eliminó su cuenta; la suspensión va aparte
+  correo text unique check (correo = lower(correo)),
   nombre text not null default '',
   apellidos text,
   username text unique check (username ~ '^[a-z0-9._]{3,20}$'),
@@ -28,8 +28,11 @@ create table usuarios (
   condiciones_aceptadas_en timestamptz,
   codigo_invitacion text unique check (codigo_invitacion ~ '^[0-9]{6}$'),
   invitado_por integer references usuarios check (invitado_por <> id),
+  -- Una cuenta eliminada puede quedar sin datos personales
+  constraint usuarios_activo_con_correo check (not activo or correo is not null),
   constraint usuarios_registro_completo check (
-    condiciones_aceptadas_en is null
+    not activo
+    or condiciones_aceptadas_en is null
     or (nombre <> '' and num_nulls(apellidos, username, fecha_nacimiento, codigo_invitacion) = 0)
   )
 );

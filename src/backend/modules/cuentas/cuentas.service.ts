@@ -89,9 +89,10 @@ export async function cambiarContrasena(
 
   async function cambiarSiElEnlaceSirve() {
     const usuario = await repositorio.buscarUsuarioPorRecuperacion(hashDelEnlace);
-    if (!usuario) return null;
-    await repositorio.cambiarContrasena(usuario, await (await auth.$context).password.hash(contrasenaNueva));
-    return iniciarSesion(solicitud, usuario.correo, contrasenaNueva);
+    if (!usuario?.correo) return null;
+    const { id, correo } = usuario;
+    await repositorio.cambiarContrasena(id, correo, await (await auth.$context).password.hash(contrasenaNueva));
+    return iniciarSesion(solicitud, correo, contrasenaNueva);
   }
   const cookies = await conDuracionMinima(cambiarSiElEnlaceSirve());
   return cookies ? { cookies } : { error: ERROR_DE_ENLACE };
@@ -143,10 +144,10 @@ export function pareceTenerSesion(solicitud: Request) {
   return getSessionCookie(solicitud, { cookiePrefix: PREFIJO_DE_COOKIES }) !== null;
 }
 
-/** Exige una sesión válida. Lo usa toda página privada. */
+/** Exige una sesión válida de una cuenta que no se haya eliminado. Lo usa toda página privada. */
 export async function exigirUsuario(solicitud: Request) {
   const sesion = await auth.api.getSession({ headers: solicitud.headers });
-  if (!sesion) throw redirect(`/entrar?volverA=${obtenerPaginaActual(solicitud)}`);
+  if (!sesion?.user.activo) throw redirect(`/entrar?volverA=${obtenerPaginaActual(solicitud)}`);
 
   const { id, name, email, apellidos, username } = sesion.user;
   return {

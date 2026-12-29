@@ -9,8 +9,8 @@ const idConsecutivo = () => bigint("id", { mode: "number" }).primaryKey().genera
 
 export const usuarios = pgTable("usuarios", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(), // 9 dígitos al azar, según schema.sql
-  email: text("correo").notNull(),
-  emailVerified: boolean("correo_confirmado").notNull(),
+  activo: boolean("activo").notNull().default(true),
+  email: text("correo"),
   name: text("nombre").notNull(),
   apellidos: text("apellidos"),
   username: text("username"),

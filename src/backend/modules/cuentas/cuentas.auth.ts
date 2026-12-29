@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { baseDeDatos } from "~/backend/db/conexion";
 import { accesos, credenciales, usuarios } from "~/backend/db/esquema";
+import { tieneCuentaActiva } from "./cuentas.repository";
 
 export const PREFIJO_DE_COOKIES = "tutorias";
 
@@ -20,21 +21,28 @@ export const auth = betterAuth({
     additionalFields: {
       apellidos: { type: "string", required: false, input: false },
       username: { type: "string", required: false, input: false },
+      activo: { type: "boolean", required: false, input: false },
     },
   },
   // La sesión dura 7 días desde que se entra, sin renovarse
   session: { disableSessionRefresh: true },
-  // No se guarda desde qué dirección ni con qué navegador entra cada persona, ni cuándo cambió su acceso
+  // Nadie entra a una cuenta eliminada, sin importar cómo lo intente. De quien entra no se guarda
+  // desde qué dirección ni con qué navegador, ni cuándo cambió su acceso
   databaseHooks: {
     session: {
-      create: { before: async () => ({ data: { ipAddress: undefined, userAgent: undefined, updatedAt: undefined } }) },
+      create: {
+        before: async ({ userId }) =>
+          (await tieneCuentaActiva(Number(userId))) && {
+            data: { ipAddress: undefined, userAgent: undefined, updatedAt: undefined },
+          },
+      },
     },
   },
   advanced: {
     cookiePrefix: PREFIJO_DE_COOKIES,
     database: {
       generateId: "serial", // Los id los asigna la base de datos
-      validateSchema: false, // Faltan a propósito columnas que no usamos: IP, navegador, fechas y tokens de Google
+      validateSchema: false, // Faltan a propósito columnas que no usamos: IP, navegador, fechas, tokens de Google y si el correo está confirmado, que siempre lo está
     },
   },
   // Solo el mensaje: los demás argumentos pueden traer datos personales

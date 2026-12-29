@@ -58,6 +58,7 @@ export async function buscarUsuarioPorRecuperacion(hashDelEnlace: string) {
     .where(
       and(
         eq(recuperacionesDeContrasena.hashDelEnlace, hashDelEnlace),
+        eq(usuarios.activo, true),
         gt(recuperacionesDeContrasena.venceEn, new Date()),
       ),
     );
@@ -75,11 +76,11 @@ function guardarContrasena(correo: string, hashDeContrasena: string) {
 }
 
 /** Cierra además todas las sesiones y anula los otros enlaces pedidos, por si alguien más tenía acceso. */
-export async function cambiarContrasena(usuario: { id: number; correo: string }, hashDeContrasena: string) {
+export async function cambiarContrasena(usuarioId: number, correo: string, hashDeContrasena: string) {
   await baseDeDatos.batch([
-    guardarContrasena(usuario.correo, hashDeContrasena),
-    baseDeDatos.delete(accesos).where(eq(accesos.userId, usuario.id)),
-    baseDeDatos.delete(recuperacionesDeContrasena).where(eq(recuperacionesDeContrasena.usuarioId, usuario.id)),
+    guardarContrasena(correo, hashDeContrasena),
+    baseDeDatos.delete(accesos).where(eq(accesos.userId, usuarioId)),
+    baseDeDatos.delete(recuperacionesDeContrasena).where(eq(recuperacionesDeContrasena.usuarioId, usuarioId)),
   ]);
 }
 
@@ -95,7 +96,6 @@ export async function crearCuenta(registro: RegistroPendiente, codigoInvitacion:
         apellidos: registro.apellidos,
         username: registro.username,
         email: registro.correo,
-        emailVerified: true,
         fechaNacimiento: registro.fechaNacimiento,
         condicionesAceptadasEn: registro.condicionesAceptadasEn,
         invitadoPor: registro.invitadoPor,
@@ -117,6 +117,10 @@ function obtenerRestriccionIncumplida(error: unknown) {
   return constraint ?? cause?.constraint;
 }
 
+export async function tieneCuentaActiva(usuarioId: number) {
+  return (await baseDeDatos.$count(usuarios, and(eq(usuarios.id, usuarioId), eq(usuarios.activo, true)))) > 0;
+}
+
 export async function buscarIdPorCorreo(correo: string) {
   const [usuario] = await baseDeDatos.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.email, correo));
   return usuario?.id;
@@ -135,7 +139,7 @@ export async function buscarInvitadorDisponible(codigoInvitacion: string) {
   const [invitador] = await baseDeDatos
     .select({ id: usuarios.id })
     .from(usuarios)
-    .where(eq(usuarios.codigoInvitacion, codigoInvitacion));
+    .where(and(eq(usuarios.codigoInvitacion, codigoInvitacion), eq(usuarios.activo, true)));
   if (!invitador) return undefined;
 
   const [invitados] = await baseDeDatos

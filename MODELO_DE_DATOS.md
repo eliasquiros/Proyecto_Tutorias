@@ -66,7 +66,7 @@ Todas tienen un identificador. Cuándo se creó o editó cada registro está en 
 | Tabla | Qué guarda |
 |---|---|
 | `roles` | Nombre: `usuario` o `administrador` |
-| `usuarios` | Número de 9 dígitos al azar que lo identifica, → rol, nombre, apellidos, correo (único), username (único), fecha de nacimiento, cuándo aceptó las condiciones, código de invitación (único, 6 dígitos), → usuario que lo invitó (opcional) |
+| `usuarios` | Número de 9 dígitos al azar que lo identifica, → rol, si está activo (falso si eliminó su cuenta), nombre, apellidos, correo (único), username (único), fecha de nacimiento, cuándo aceptó las condiciones, código de invitación (único, 6 dígitos), → usuario que lo invitó (opcional) |
 | `suspensiones` | → usuario, motivo, → quién lo suspendió, desde cuándo y cuándo se levantó. Está suspendido si tiene una sin levantar |
 | `credenciales` | → usuario, proveedor (contraseña o Google), hash de la contraseña |
 | `accesos` | → usuario, token, inicio, vencimiento. Es la sesión de la cuenta; se llama así para no confundirla con la tutoría |
@@ -133,6 +133,7 @@ Se cumplen aunque dos personas actúen al mismo tiempo.
 
 - **Horarios:** un tutor no tiene horarios que choquen.
 - **Sesiones:** un horario tiene una sola sesión activa, y una sesión, un solo enlace de llamada. Las canceladas o vencidas quedan como historial.
+- **Cuentas eliminadas:** la fila se conserva para no perder pagos ni reservas, pero puede quedar sin correo ni datos personales. Mientras está activa, el correo es obligatorio.
 - **Suspensiones:** un usuario tiene una sola vigente, y nadie se suspende a sí mismo.
 - **Reservas:** una persona tiene una sola reserva por sesión, y un grupo no pasa de 4 reservas vigentes.
 - **Reseñas:** una reserva tiene una sola reseña.
@@ -161,6 +162,8 @@ Las tablas cumplen hasta la cuarta forma normal, salvo las copias de la sección
 - **Modalidad de una sesión:** es la de su horario. Pasarla a virtual cambia el horario.
 - **Estado de una devolución, un pago a tutor o un reporte:** depende de qué datos ya tiene.
 - **Lo que recibe un tutor:** el monto total menos la comisión. Se le puede pagar 3 días después de terminar la sesión.
+- **Si alguien está suspendido:** depende de si tiene una suspensión sin levantar. Es distinto de no estar activo: quien está suspendido puede entrar, pero no reservar ni publicar horarios.
+- **Si un correo está confirmado:** siempre lo está, porque la cuenta se crea al confirmarlo.
 - **Horario libre u ocupado:** depende de si tiene una sesión activa.
 - **Si alguien es tutor:** depende de sus cursos aprobados.
 
