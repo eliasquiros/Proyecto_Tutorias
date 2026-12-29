@@ -62,6 +62,7 @@ Para usar las cuentas, completa además en `.env`:
 - `DATABASE_URL`: la conexión de una base de datos vacía en [Neon](https://neon.com). Crea sus tablas una sola vez con `npm run db:crear`.
 - `BETTER_AUTH_SECRET`: un texto secreto al azar, de 32 caracteres o más.
 - `BETTER_AUTH_URL`: `http://localhost:5173`.
+- `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, solo para entrar con Google: en [Google Cloud](https://console.cloud.google.com/apis/credentials), crea un cliente de OAuth de tipo aplicación web con la dirección de retorno `http://localhost:5173/api/auth/callback/google`.
 
 Sin `RESEND_API_KEY` no se envían correos: su contenido aparece en la terminal.
 

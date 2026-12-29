@@ -60,7 +60,8 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-05. Entrar con Google
 **Importante** · Como usuario, quiero entrar con mi cuenta de Google, para no crear otra contraseña.
-- La primera vez se crea la cuenta; después se entra a la misma.
+- La primera vez se crea la cuenta y completo mis datos (HU-07); después se entra a la misma.
+- Si mi correo ya tiene cuenta con contraseña, entro a esa misma y me sirven las dos formas.
 - Se acepta cualquier cuenta de Google, sin exigir correo del TEC.
 - Si se cancela o falla el ingreso, se muestra un mensaje y se puede reintentar.
 - *Mientras tanto:* se entra con contraseña (HU-67).
@@ -78,7 +79,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - Primero completo el registro: nombre, apellidos, fecha de nacimiento, correo, nombre de usuario y contraseña. Se explica para qué se usan.
 - Al final confirmo mi correo con un enlace y mi contraseña. Hasta entonces la cuenta no se crea, y puedo pedir que me lo envíen otra vez.
 - Si el correo ya tiene cuenta, la pantalla no lo dice: se avisa a su dueño por correo.
-- A quien entra con Google no se le pide contraseña.
+- A quien entra con Google no se le pide contraseña ni confirmar el correo. Hasta completar sus datos no puede usar las páginas privadas.
 - El nombre de usuario no se puede repetir. Si está ocupado, se me avisa sin perder lo que escribí.
 - Puedo escribir el código de invitación de otra persona (HU-68).
 - Mi cuenta se crea como usuario normal; el rol no se muestra ni se puede elegir.

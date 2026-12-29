@@ -9,7 +9,7 @@ Por ahora hay una página de inicio provisional, una pantalla de error y pantall
 | Lugar | Para qué sirve |
 |---|---|
 | `routes.ts` | La lista de direcciones del sitio y la página que abre cada una |
-| `routes/` | Las páginas, con un archivo por página |
+| `routes/` | Las páginas, con un archivo por página. También las direcciones sin pantalla, como el regreso de Google |
 | `temporal/` | Pantallas simples, sin diseño, para probar el backend. Cada una se borra cuando existe su página definitiva en `routes/` |
 | `components/` | Piezas que se repiten en varias páginas, como botones o tarjetas, y las que vienen de shadcn/ui |
 | `root.tsx` | Lo que comparten todas las páginas y la pantalla que aparece cuando algo falla |

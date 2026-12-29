@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 export type NombreCompleto = { nombre: string; apellidos: string };
-export type DatosDeRegistro = NombreCompleto & {
-  correo: string;
+/** Lo que se pide a toda persona nueva, entre con contraseña o con Google. */
+export type DatosPersonales = NombreCompleto & {
   username: string;
-  contrasena: string;
   fechaNacimiento: string;
   codigoDeInvitacion: string;
 };
+export type DatosDeRegistro = DatosPersonales & { correo: string; contrasena: string };
 
 export const DESTINO_POR_DEFECTO = "/mi-cuenta";
 export const ERROR_DE_CORREO = "Revisá el correo: parece que está mal escrito.";
@@ -39,23 +39,31 @@ export function validarNombreCompleto(datosRecibidos: NombreCompleto) {
   return { datos };
 }
 
-export function validarDatosDeRegistro(datosRecibidos: DatosDeRegistro) {
+export function validarDatosPersonales(datosRecibidos: DatosPersonales) {
   const { datos: nombreCompleto, error } = validarNombreCompleto(datosRecibidos);
   if (!nombreCompleto) return { error };
 
-  const correo = normalizarCorreo(datosRecibidos.correo);
-  if (!correo) return { error: ERROR_DE_CORREO };
-
-  const { contrasena, fechaNacimiento } = datosRecibidos;
+  const { fechaNacimiento } = datosRecibidos;
   const username = datosRecibidos.username.trim().toLowerCase();
   if (!/^[a-z0-9._]{3,20}$/.test(username)) {
     return { error: "El nombre de usuario lleva de 3 a 20 letras sin tilde, números, puntos o guiones bajos." };
   }
-  if (!tieneLargoDeContrasena(contrasena)) return { error: ERROR_DE_CONTRASENA };
   if (!esFechaDeNacimientoPosible(fechaNacimiento)) return { error: "Revisá tu fecha de nacimiento." };
 
   const codigoDeInvitacion = datosRecibidos.codigoDeInvitacion.trim();
-  return { datos: { ...nombreCompleto, correo, username, contrasena, fechaNacimiento, codigoDeInvitacion } };
+  return { datos: { ...nombreCompleto, username, fechaNacimiento, codigoDeInvitacion } };
+}
+
+export function validarDatosDeRegistro(datosRecibidos: DatosDeRegistro) {
+  const { datos: datosPersonales, error } = validarDatosPersonales(datosRecibidos);
+  if (!datosPersonales) return { error };
+
+  const correo = normalizarCorreo(datosRecibidos.correo);
+  if (!correo) return { error: ERROR_DE_CORREO };
+
+  const { contrasena } = datosRecibidos;
+  if (!tieneLargoDeContrasena(contrasena)) return { error: ERROR_DE_CONTRASENA };
+  return { datos: { ...datosPersonales, correo, contrasena } };
 }
 
 export function tieneLargoDeContrasena(contrasena: string) {

@@ -13,8 +13,10 @@ import {
   tieneLargoDeContrasena,
   validarNombreCompleto,
   validarDatosDeRegistro,
+  validarDatosPersonales,
   type NombreCompleto,
   type DatosDeRegistro,
+  type DatosPersonales,
 } from "./cuentas.validacion";
 
 export { obtenerDestinoSeguro };
@@ -27,6 +29,7 @@ const ERROR_DE_ENTRADA =
 const ERROR_DE_INTENTOS = "Hiciste muchos intentos seguidos. Esperá un minuto y probá de nuevo.";
 const ERROR_DE_ENLACE = "Este enlace no es válido, venció o ya se usó.";
 const ERROR_DE_USERNAME = "Ese nombre de usuario ya está ocupado. Probá con otro.";
+const ERROR_DE_CONDICIONES = "Para continuar, aceptá los términos y la política de privacidad.";
 const ERROR_DE_INVITACION = "Ese código de invitación no existe o ya se usó el máximo de veces.";
 
 /** Iguala la duración de aciertos y errores, para que el tiempo de respuesta no revele el resultado. */
@@ -116,6 +119,26 @@ export async function entrarConContrasena(solicitud: Request, correoOUsername: s
   return cookies ? { cookies } : { error: ERROR_DE_ENTRADA };
 }
 
+/** Devuelve la dirección de Google a la que hay que ir y la cookie que comprueba el regreso. */
+export async function iniciarIngresoConGoogle(solicitud: Request, volverA: string | null) {
+  const { headers, response } = await auth.api.signInSocial({
+    body: {
+      provider: "google",
+      callbackURL: construirDireccion("/completar-datos", volverA).href,
+      errorCallbackURL: construirDireccion("/entrar", volverA).href,
+    },
+    headers: solicitud.headers,
+    returnHeaders: true,
+  });
+  if (!response.url) throw new Error("Better Auth no devolvió la dirección de Google");
+  return { direccionDeGoogle: response.url, cookies: extraerCookies(headers) };
+}
+
+/** Crea la cuenta o entra a la existente. Si algo falla, la respuesta vuelve a Entrar con `error` en la dirección. */
+export function terminarIngresoConGoogle(solicitud: Request) {
+  return auth.handler(solicitud);
+}
+
 export async function cerrarSesion(solicitud: Request) {
   const { headers } = await auth.api.signOut({ headers: solicitud.headers, returnHeaders: true });
   return extraerCookies(headers);
@@ -144,19 +167,69 @@ export function pareceTenerSesion(solicitud: Request) {
   return getSessionCookie(solicitud, { cookiePrefix: PREFIJO_DE_COOKIES }) !== null;
 }
 
-/** Exige una sesión válida de una cuenta que no se haya eliminado. Lo usa toda página privada. */
+/** Exige una sesión válida y los datos completos. Lo usa toda página privada. */
 export async function exigirUsuario(solicitud: Request) {
+  const { datosCompletos, ...usuario } = await exigirSesion(solicitud);
+  if (!datosCompletos) throw redirect(`/completar-datos?volverA=${obtenerPaginaActual(solicitud)}`);
+  return usuario;
+}
+
+/** Exige una sesión válida de una cuenta que no se haya eliminado, aunque le falten datos. */
+async function exigirSesion(solicitud: Request) {
   const sesion = await auth.api.getSession({ headers: solicitud.headers });
   if (!sesion?.user.activo) throw redirect(`/entrar?volverA=${obtenerPaginaActual(solicitud)}`);
 
-  const { id, name, email, apellidos, username } = sesion.user;
+  const { id, name, email, apellidos, username, condicionesAceptadasEn } = sesion.user;
   return {
     id: Number(id),
     nombre: name,
     apellidos: apellidos ?? "",
     username: username ?? "",
     correo: email,
+    datosCompletos: Boolean(condicionesAceptadasEn),
   };
+}
+
+/** Datos de quien entró con Google y no terminó su registro. A los demás los lleva a su destino. */
+export async function exigirUsuarioPorCompletar(solicitud: Request) {
+  const { datosCompletos, id, nombre, apellidos, correo } = await exigirSesion(solicitud);
+  if (datosCompletos) {
+    throw redirect(obtenerDestinoSeguro(new URL(solicitud.url).searchParams.get("volverA")));
+  }
+  return { id, nombre, apellidos, correo };
+}
+
+/** Termina el registro de quien entró con Google. */
+export async function completarDatos(
+  solicitud: Request,
+  usuarioId: number,
+  datosRecibidos: DatosPersonales,
+  aceptaCondiciones: boolean,
+): Promise<{ error?: string }> {
+  const { datos, error } = validarDatosPersonales(datosRecibidos);
+  if (!datos) return { error };
+  if (!aceptaCondiciones) return { error: ERROR_DE_CONDICIONES };
+  // Frena a quien prueba nombres de usuario o códigos de invitación
+  if (await superaLimite(solicitud, env.LIMITE_ENTRADAS_POR_CUENTA, `completar:${usuarioId}`)) {
+    return { error: ERROR_DE_INTENTOS };
+  }
+
+  const invitadoPor = await buscarInvitador(datos.codigoDeInvitacion);
+  if (invitadoPor === undefined) return { error: ERROR_DE_INVITACION };
+
+  const restriccion = await repositorio.completarCuenta(usuarioId, datos, invitadoPor, generarCodigoDeInvitacion());
+  switch (restriccion) {
+    case null:
+      return {};
+    case "usuarios_username_key":
+      return { error: ERROR_DE_USERNAME };
+    case "usuarios_limite_de_invitaciones":
+      return { error: ERROR_DE_INVITACION };
+    case "usuarios_codigo_invitacion_key":
+      return { error: "No pudimos guardar tus datos. Probá de nuevo." };
+    default:
+      throw new Error(`Los datos incumplen la restricción ${restriccion}`);
+  }
 }
 
 function obtenerPaginaActual(solicitud: Request) {
@@ -176,9 +249,7 @@ export async function registrarse(
 ): Promise<{ error?: string }> {
   const { datos, error } = validarDatosDeRegistro(datosRecibidos);
   if (!datos) return { error };
-  if (!aceptaCondiciones) {
-    return { error: "Para continuar, aceptá los términos y la política de privacidad." };
-  }
+  if (!aceptaCondiciones) return { error: ERROR_DE_CONDICIONES };
   // Frena a quien prueba nombres de usuario o códigos de invitación, o llena de correos a otra persona
   if (await superaLimite(solicitud, env.LIMITE_ENLACES_POR_CORREO, `registro:${datos.correo}`)) {
     return { error: ERROR_DE_INTENTOS };
@@ -191,9 +262,7 @@ async function iniciarRegistro(
   volverA: string,
 ): Promise<{ error?: string }> {
   if (await repositorio.buscarCorreoPorUsername(datos.username)) return { error: ERROR_DE_USERNAME };
-  const invitadoPor = codigoDeInvitacion
-    ? await repositorio.buscarInvitadorDisponible(codigoDeInvitacion)
-    : null;
+  const invitadoPor = await buscarInvitador(codigoDeInvitacion);
   if (invitadoPor === undefined) return { error: ERROR_DE_INVITACION };
 
   if (await repositorio.buscarIdPorCorreo(datos.correo)) {
@@ -212,6 +281,11 @@ async function iniciarRegistro(
   });
   waitUntil(enviarEnlaceDeConfirmacion(datos.correo, token, volverA));
   return {};
+}
+
+/** Devuelve null si no se escribió un código, o undefined si el escrito no sirve. */
+async function buscarInvitador(codigoDeInvitacion: string) {
+  return codigoDeInvitacion ? repositorio.buscarInvitadorDisponible(codigoDeInvitacion) : null;
 }
 
 // Los correos no incluyen el nombre escrito: cualquiera podría usarlo para enviar mensajes a otra persona
@@ -286,10 +360,15 @@ function generarToken() {
 }
 
 function construirEnlace(pagina: string, token: string, volverA: string) {
-  const enlace = new URL(pagina, env.BETTER_AUTH_URL);
+  const enlace = construirDireccion(pagina, volverA);
   enlace.searchParams.set("token", token);
-  enlace.searchParams.set("volverA", volverA);
   return enlace;
+}
+
+function construirDireccion(pagina: string, volverA: string | null) {
+  const direccion = new URL(pagina, env.BETTER_AUTH_URL);
+  direccion.searchParams.set("volverA", obtenerDestinoSeguro(volverA));
+  return direccion;
 }
 
 /** Se guarda solo el hash: quien lea la base de datos no puede usar los enlaces. */

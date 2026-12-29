@@ -1,7 +1,7 @@
-import { and, count, eq, gt, lt, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import { baseDeDatos } from "~/backend/db/conexion";
 import { accesos, recuperacionesDeContrasena, registrosPendientes, usuarios } from "~/backend/db/esquema";
-import type { NombreCompleto } from "./cuentas.validacion";
+import type { DatosPersonales, NombreCompleto } from "./cuentas.validacion";
 
 const USOS_POR_CODIGO_DE_INVITACION = 2;
 
@@ -88,9 +88,9 @@ export async function cambiarContrasena(usuarioId: number, correo: string, hashD
  * Crea la cuenta con su contraseña y gasta el enlace: se guarda todo o nada.
  * Si la base lo rechaza, devuelve el nombre de la restricción incumplida.
  */
-export async function crearCuenta(registro: RegistroPendiente, codigoInvitacion: string) {
-  try {
-    await baseDeDatos.batch([
+export function crearCuenta(registro: RegistroPendiente, codigoInvitacion: string) {
+  return obtenerRestriccionIncumplida(
+    baseDeDatos.batch([
       baseDeDatos.insert(usuarios).values({
         name: registro.nombre,
         apellidos: registro.apellidos,
@@ -103,18 +103,47 @@ export async function crearCuenta(registro: RegistroPendiente, codigoInvitacion:
       }),
       guardarContrasena(registro.correo, registro.hashDeContrasena),
       baseDeDatos.delete(registrosPendientes).where(eq(registrosPendientes.hashDelEnlace, registro.hashDelEnlace)),
-    ]);
+    ]),
+  );
+}
+
+/**
+ * Agrega los datos que faltan en una cuenta creada con Google. No cambia una que ya los tenga.
+ * Si la base lo rechaza, devuelve el nombre de la restricción incumplida.
+ */
+export function completarCuenta(
+  usuarioId: number,
+  { nombre, apellidos, username, fechaNacimiento }: DatosPersonales,
+  invitadoPor: number | null,
+  codigoInvitacion: string,
+) {
+  return obtenerRestriccionIncumplida(
+    baseDeDatos
+      .update(usuarios)
+      .set({
+        name: nombre,
+        apellidos,
+        username,
+        fechaNacimiento,
+        invitadoPor,
+        codigoInvitacion,
+        condicionesAceptadasEn: new Date(),
+      })
+      .where(and(eq(usuarios.id, usuarioId), isNull(usuarios.condicionesAceptadasEn))),
+  );
+}
+
+/** Espera la escritura. Devuelve null si se guardó, o el nombre de la restricción que lo impidió. */
+async function obtenerRestriccionIncumplida(escritura: PromiseLike<unknown>) {
+  try {
+    await escritura;
     return null;
   } catch (error) {
-    const restriccion = obtenerRestriccionIncumplida(error);
+    const { cause, constraint } = error as { cause?: { constraint?: string }; constraint?: string };
+    const restriccion = constraint ?? cause?.constraint;
     if (restriccion) return restriccion;
     throw error;
   }
-}
-
-function obtenerRestriccionIncumplida(error: unknown) {
-  const { cause, constraint } = error as { cause?: { constraint?: string }; constraint?: string };
-  return constraint ?? cause?.constraint;
 }
 
 export async function tieneCuentaActiva(usuarioId: number) {

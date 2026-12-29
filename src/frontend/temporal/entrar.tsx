@@ -1,6 +1,19 @@
 import { data, Form, Link, redirect, useLocation, useNavigation } from "react-router";
 import { entrarConContrasena, obtenerDestinoSeguro } from "~/backend/modules/cuentas/cuentas.service";
 import type { Route } from "./+types/entrar";
+import { BotonDeGoogle } from "./boton-de-google";
+
+/** Google y Better Auth agregan `error` a la dirección cuando no se pudo entrar. */
+export function loader({ request }: Route.LoaderArgs) {
+  const error = new URL(request.url).searchParams.get("error");
+  if (!error) return { errorDeGoogle: null };
+  return {
+    errorDeGoogle:
+      error === "access_denied"
+        ? "Cancelaste el ingreso con Google. Podés intentarlo de nuevo o entrar con tu contraseña."
+        : "No pudimos entrar con Google. Probá de nuevo o entrá con tu contraseña.",
+  };
+}
 
 export async function action({ request }: Route.ActionArgs) {
   const formulario = await request.formData();
@@ -14,9 +27,10 @@ export async function action({ request }: Route.ActionArgs) {
   throw redirect(obtenerDestinoSeguro(volverA), { headers: cookies });
 }
 
-export default function Entrar({ actionData }: Route.ComponentProps) {
+export default function Entrar({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state !== "idle";
   const { search } = useLocation();
+  const error = actionData?.error ?? loaderData.errorDeGoogle;
 
   return (
     <>
@@ -42,7 +56,8 @@ export default function Entrar({ actionData }: Route.ComponentProps) {
         />
         <button disabled={enviando} className="border p-2">{enviando ? "Entrando…" : "Entrar"}</button>
       </Form>
-      {actionData && <p role="alert" className="mt-4">{actionData.error}</p>}
+      <BotonDeGoogle />
+      {error && <p role="alert" className="mt-4">{error}</p>}
       <p className="mt-4 flex gap-4">
         <Link to={`/registro${search}`} className="underline">Crear cuenta</Link>
         <Link to={`/recuperar-contrasena${search}`} className="underline">Olvidé mi contraseña</Link>
