@@ -34,20 +34,22 @@ No hace falta programar para ayudar:
 
 | Si te interesa | Puedes ayudar con | Empieza por |
 |---|---|---|
-| Programar | Construir una historia de usuario | [Orden de construcción](HISTORIAS_DE_USUARIO.md#orden-de-construcción) |
+| Programar | Construir una historia de usuario | [Kanban](https://github.com/users/eliasquiros/projects/3/views/2) |
 | Diseñar | Pantallas claras, accesibles y cómodas en el celular | [Épica 10](HISTORIAS_DE_USUARIO.md#épica-10-una-experiencia-confiable) |
 | Investigar o hablar con estudiantes | Entrevistas y validación del problema | [Antes de lanzar](MVP.md#8-antes-de-lanzar) |
 | Temas legales, tributarios u operativos | Resolver las reglas que faltan definir | [Decisiones pendientes](HISTORIAS_DE_USUARIO.md#decisiones-pendientes) |
 
-Para elegir una tarea de programación:
+Las tareas de programación están en el **[kanban del proyecto](https://github.com/users/eliasquiros/projects/3/views/2)**, ordenadas por épica. Cada tarjeta es una parte de una historia: **Backend** (implementación interna) o **GUI** (pantalla). Se pueden completar por separado.
 
-1. Busca la primera etapa sin terminar en el orden de construcción.
-2. Elige una historia de esa etapa y lee sus criterios: indican cuándo está terminada.
-3. Si tiene una marca como (P2), depende de una decisión pendiente. Consúltala antes de empezar.
-4. Avisa cuál vas a tomar, para no duplicar trabajo.
-5. Trabaja en una rama propia y abre un pull request. Otra persona lo revisa antes de unirlo a `main`.
+Para elegir una:
 
-**Contacto:** para colaborar, avisar de una tarea o resolver dudas, escribe a [eliasquial24@gmail.com](mailto:eliasquial24@gmail.com).
+1. Busca una tarjeta en "Por hacer". Conviene empezar por la primera etapa sin terminar y por las de prioridad Esencial.
+2. Lee sus criterios: indican cuándo está terminada. Ahí mismo están los enlaces para saber más.
+3. Si tiene la etiqueta `decisión pendiente`, consulta antes de empezar.
+4. Comenta en la tarjeta que la vas a hacer, para no duplicar trabajo.
+5. Crea una rama desde `Develop` y abre un pull request hacia `Develop`. Otra persona lo revisa antes de unirlo.
+
+**Contacto:** para colaborar o resolver dudas, escribe a [eliasquial24@gmail.com](mailto:eliasquial24@gmail.com).
 
 ## Ejecutar el proyecto
 
