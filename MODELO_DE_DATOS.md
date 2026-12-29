@@ -64,7 +64,7 @@ Todas tienen un identificador y su fecha de creación. La flecha **→** indica 
 | `usuarios` | Número de 9 dígitos al azar que lo identifica, → rol, nombre, apellidos, correo (único), username (único), fecha de nacimiento, teléfono, cuándo aceptó las condiciones, código de invitación (único, 6 dígitos), → usuario que lo invitó (opcional), cuándo y por qué se suspendió |
 | `credenciales` | → usuario, proveedor (contraseña o Google), hash de la contraseña |
 | `accesos` | → usuario, token, vencimiento. Es la sesión de la cuenta; se llama así para no confundirla con la tutoría |
-| `verificaciones` | Hash del enlace enviado, correo que lo pidió y vencimiento. Se borra al usarse o después de vencer |
+| `verificaciones` | Hash del enlace enviado, vencimiento y los datos de quien lo pidió: el correo o, en un registro sin confirmar, el formulario con el hash de la contraseña. Se borra al usarse o después de vencer |
 
 ### Oferta
 

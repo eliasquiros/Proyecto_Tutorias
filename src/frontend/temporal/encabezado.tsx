@@ -22,7 +22,7 @@ export default function Encabezado({ loaderData }: Route.ComponentProps) {
         ) : (
           <>
             <Link to="/entrar">Entrar</Link>
-            <Link to="/entrar/enlace">Crear cuenta</Link>
+            <Link to="/registro">Crear cuenta</Link>
           </>
         )}
       </header>

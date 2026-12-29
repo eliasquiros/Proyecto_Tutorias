@@ -66,7 +66,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - *Mientras tanto:* se entra con el correo (HU-06) o con contraseña (HU-67).
 
 ### HU-06. Entrar con un enlace al correo
-**Esencial** · Como usuario, quiero recibir un enlace de acceso en mi correo, para crear mi cuenta o entrar si olvidé mi contraseña.
+**Esencial** · Como usuario, quiero recibir un enlace de acceso en mi correo, para entrar si olvidé mi contraseña.
 - El enlace sirve una sola vez y el correo indica cuándo vence.
 - Si no llega o venció, puedo pedir otro y se me sugiere revisar el correo no deseado.
 - Si ese correo ya tiene cuenta con Google, entro a la misma cuenta.
@@ -74,7 +74,9 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-07. Completar mis datos y aceptar las condiciones
 **Esencial** · Como usuario nuevo, quiero completar solo los datos necesarios, para empezar sin llenar formularios largos.
-- Después de confirmar mi correo, se piden nombre, apellidos, nombre de usuario, contraseña, fecha de nacimiento y teléfono, y se explica para qué se usan.
+- Primero completo el registro: nombre, apellidos, teléfono, fecha de nacimiento, correo, nombre de usuario y contraseña. Se explica para qué se usan.
+- Al final confirmo mi correo con un enlace y mi contraseña. Hasta entonces la cuenta no se crea, y puedo pedir que me lo envíen otra vez.
+- Si el correo ya tiene cuenta, la pantalla no lo dice: se avisa a su dueño por correo.
 - A quien entra con Google no se le pide contraseña.
 - El nombre de usuario no se puede repetir. Si está ocupado, se me avisa sin perder lo que escribí.
 - Puedo escribir el código de invitación de otra persona (HU-68).

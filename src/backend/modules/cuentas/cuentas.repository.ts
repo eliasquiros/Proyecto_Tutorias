@@ -1,13 +1,17 @@
-import { eq } from "drizzle-orm";
+import { and, count, eq, gt, lt, sql } from "drizzle-orm";
 import { baseDeDatos } from "~/backend/db/conexion";
-import { credenciales, usuarios } from "~/backend/db/esquema";
+import { credenciales, usuarios, verificaciones } from "~/backend/db/esquema";
 import type { DatosDeContacto } from "./cuentas.validacion";
 
-type Registro = DatosDeContacto & {
+const USOS_POR_CODIGO_DE_INVITACION = 2;
+
+/** Datos de alguien que se registró y todavía no confirma su correo. */
+export type RegistroPendiente = DatosDeContacto & {
+  correo: string;
   username: string;
   fechaNacimiento: string;
-  codigoInvitacion: string;
   invitadoPor: number | null;
+  hashDeContrasena: string;
 };
 
 export async function guardarDatosDeContacto(
@@ -20,29 +24,51 @@ export async function guardarDatosDeContacto(
     .where(eq(usuarios.id, usuarioId));
 }
 
+/** Aprovecha para borrar lo vencido, y así no conservar datos de quien nunca confirmó. */
+export async function guardarRegistroPendiente(hashDelEnlace: string, registro: RegistroPendiente, venceEn: Date) {
+  await baseDeDatos.batch([
+    baseDeDatos.delete(verificaciones).where(lt(verificaciones.expiresAt, new Date())),
+    baseDeDatos
+      .insert(verificaciones)
+      .values({ identifier: hashDelEnlace, value: JSON.stringify(registro), expiresAt: venceEn }),
+  ]);
+}
+
+export async function buscarRegistroPendiente(hashDelEnlace: string) {
+  const [verificacion] = await baseDeDatos
+    .select()
+    .from(verificaciones)
+    .where(and(eq(verificaciones.identifier, hashDelEnlace), gt(verificaciones.expiresAt, new Date())));
+  if (!verificacion) return null;
+  return { registro: JSON.parse(verificacion.value) as RegistroPendiente, creadoEn: verificacion.createdAt };
+}
+
 /**
- * Guarda juntos los datos y la contraseña: se guarda todo o nada.
+ * Crea la cuenta con su contraseña y gasta el enlace: se guarda todo o nada.
  * Si la base lo rechaza, devuelve el nombre de la restricción incumplida.
  */
-export async function guardarRegistro(
-  usuarioId: number,
-  { nombre, ...datos }: Registro,
-  hashDeContrasena: string,
+export async function crearCuenta(
+  hashDelEnlace: string,
+  { correo, nombre, hashDeContrasena, ...datos }: RegistroPendiente,
+  codigoInvitacion: string,
+  condicionesAceptadasEn: Date,
 ) {
-  const ahora = new Date();
   try {
     await baseDeDatos.batch([
-      baseDeDatos
-        .update(usuarios)
-        .set({ ...datos, name: nombre, condicionesAceptadasEn: ahora, updatedAt: ahora })
-        .where(eq(usuarios.id, usuarioId)),
-      // Better Auth busca la contraseña con estos valores de proveedor y cuenta
-      baseDeDatos.insert(credenciales).values({
-        userId: usuarioId,
-        accountId: String(usuarioId),
-        providerId: "credential",
-        password: hashDeContrasena,
+      baseDeDatos.insert(usuarios).values({
+        ...datos,
+        name: nombre,
+        email: correo,
+        emailVerified: true,
+        codigoInvitacion,
+        condicionesAceptadasEn,
       }),
+      // Better Auth busca la contraseña con estos valores de proveedor y cuenta
+      baseDeDatos.execute(sql`
+        insert into credenciales (usuario_id, proveedor, cuenta_en_proveedor, hash_contrasena)
+        select id, 'credential', id::text, ${hashDeContrasena} from usuarios where correo = ${correo}
+      `),
+      baseDeDatos.delete(verificaciones).where(eq(verificaciones.identifier, hashDelEnlace)),
     ]);
     return null;
   } catch (error) {
@@ -57,6 +83,10 @@ function obtenerRestriccionIncumplida(error: unknown) {
   return constraint ?? cause?.constraint;
 }
 
+export async function existeCuentaConCorreo(correo: string) {
+  return (await baseDeDatos.$count(usuarios, eq(usuarios.email, correo))) > 0;
+}
+
 export async function buscarCorreoPorUsername(username: string) {
   const [usuario] = await baseDeDatos
     .select({ correo: usuarios.email })
@@ -65,10 +95,17 @@ export async function buscarCorreoPorUsername(username: string) {
   return usuario?.correo;
 }
 
-export async function buscarUsuarioPorCodigoDeInvitacion(codigoInvitacion: string) {
-  const [usuario] = await baseDeDatos
+/** Devuelve el id de quien invita, o undefined si el código no existe o ya se agotó. */
+export async function buscarInvitadorDisponible(codigoInvitacion: string) {
+  const [invitador] = await baseDeDatos
     .select({ id: usuarios.id })
     .from(usuarios)
     .where(eq(usuarios.codigoInvitacion, codigoInvitacion));
-  return usuario?.id;
+  if (!invitador) return undefined;
+
+  const [invitados] = await baseDeDatos
+    .select({ cantidad: count() })
+    .from(usuarios)
+    .where(eq(usuarios.invitadoPor, invitador.id));
+  return invitados.cantidad < USOS_POR_CODIGO_DE_INVITACION ? invitador.id : undefined;
 }

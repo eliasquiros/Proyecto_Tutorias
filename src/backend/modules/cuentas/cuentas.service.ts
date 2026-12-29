@@ -1,9 +1,12 @@
-import { env } from "cloudflare:workers";
+import { createHash, randomBytes } from "node:crypto";
+import { env, waitUntil } from "cloudflare:workers";
 import { getSessionCookie } from "better-auth/cookies";
 import { redirect } from "react-router";
+import { enviarCorreo } from "~/backend/integrations/correo";
 import { auth, PREFIJO_DE_COOKIES } from "./cuentas.auth";
 import * as repositorio from "./cuentas.repository";
 import {
+  ERROR_DE_CORREO,
   normalizarCorreo,
   obtenerDestinoSeguro,
   validarDatosDeContacto,
@@ -15,7 +18,12 @@ import {
 export { obtenerDestinoSeguro };
 
 const DURACION_MINIMA_EN_MS = 1000;
+const HORAS_PARA_CONFIRMAR_REGISTRO = 24;
+const ERROR_DE_ENTRADA =
+  "Los datos no coinciden. Si acabás de registrarte, primero confirmá tu correo con el enlace que te enviamos.";
 const ERROR_DE_INTENTOS = "Hiciste muchos intentos seguidos. Esperá un minuto y probá de nuevo.";
+const ERROR_DE_ENLACE = "Este enlace no es válido, venció o ya se usó.";
+const ERROR_DE_USERNAME = "Ese nombre de usuario ya está ocupado. Probá con otro.";
 const ERROR_DE_INVITACION = "Ese código de invitación no existe o ya se usó el máximo de veces.";
 
 /** Iguala la duración de aciertos y errores, para que el tiempo de respuesta no revele el resultado. */
@@ -38,10 +46,11 @@ async function superaLimite(solicitud: Request, limitePorCuenta: RateLimit, cuen
 /** Responde igual si el correo tiene cuenta, si no la tiene o si superó el límite de envíos. */
 export async function pedirEnlaceDeAcceso(solicitud: Request, correo: string, volverA: string | null) {
   const correoNormalizado = normalizarCorreo(correo);
-  if (!correoNormalizado) return { error: "Revisá el correo: parece que está mal escrito." };
+  if (!correoNormalizado) return { error: ERROR_DE_CORREO };
 
   async function enviarEnlaceSiCorresponde(destinatario: string) {
     if (await superaLimite(solicitud, env.LIMITE_ENLACES_POR_CORREO, destinatario)) return;
+    if (!(await repositorio.existeCuentaConCorreo(destinatario))) return;
     await auth.api.signInMagicLink({
       body: { email: destinatario, metadata: { volverA: obtenerDestinoSeguro(volverA) } },
       headers: solicitud.headers,
@@ -79,7 +88,7 @@ export async function entrarConContrasena(solicitud: Request, correoOUsername: s
     });
   }
   const cookies = obtenerCookiesDeSesion(await conDuracionMinima(comprobarContrasena()));
-  return cookies ? { cookies } : { error: "Los datos no coinciden. Revisalos o entrá con un enlace al correo." };
+  return cookies ? { cookies } : { error: ERROR_DE_ENTRADA };
 }
 
 export async function cerrarSesion(solicitud: Request) {
@@ -104,12 +113,12 @@ export function pareceTenerSesion(solicitud: Request) {
   return getSessionCookie(solicitud, { cookiePrefix: PREFIJO_DE_COOKIES }) !== null;
 }
 
-/** Exige una sesión válida, aunque falte completar los datos. */
-export async function exigirSesion(solicitud: Request) {
+/** Exige una sesión válida. Lo usa toda página privada. */
+export async function exigirUsuario(solicitud: Request) {
   const sesion = await auth.api.getSession({ headers: solicitud.headers });
   if (!sesion) throw redirect(`/entrar?volverA=${obtenerPaginaActual(solicitud)}`);
 
-  const { id, name, email, apellidos, username, telefono, condicionesAceptadasEn } = sesion.user;
+  const { id, name, email, apellidos, username, telefono } = sesion.user;
   return {
     id: Number(id),
     nombre: name,
@@ -117,15 +126,7 @@ export async function exigirSesion(solicitud: Request) {
     username: username ?? "",
     correo: email,
     telefono: telefono ?? "",
-    datosCompletos: Boolean(condicionesAceptadasEn),
   };
-}
-
-/** Exige una sesión con los datos completos. Lo usa toda página privada. */
-export async function exigirUsuario(solicitud: Request) {
-  const usuario = await exigirSesion(solicitud);
-  if (!usuario.datosCompletos) throw redirect(`/completar-datos?volverA=${obtenerPaginaActual(solicitud)}`);
-  return usuario;
 }
 
 function obtenerPaginaActual(solicitud: Request) {
@@ -133,50 +134,134 @@ function obtenerPaginaActual(solicitud: Request) {
   return encodeURIComponent(pathname + search);
 }
 
-export async function completarDatos(
+/**
+ * Guarda el registro y envía un enlace para confirmar el correo. La cuenta se crea al confirmarlo.
+ * Responde igual si el correo ya tiene cuenta: solo se entera su dueño, por correo.
+ */
+export async function registrarse(
   solicitud: Request,
-  usuarioId: number,
   datosRecibidos: DatosDeRegistro,
   aceptaCondiciones: boolean,
-) {
+  volverA: string | null,
+): Promise<{ error?: string }> {
   const { datos, error } = validarDatosDeRegistro(datosRecibidos);
   if (!datos) return { error };
   if (!aceptaCondiciones) {
     return { error: "Para continuar, aceptá los términos y la política de privacidad." };
   }
-  // Sin límite se podrían probar códigos de invitación y nombres de usuario hasta acertar
-  if (await superaLimite(solicitud, env.LIMITE_ENTRADAS_POR_CUENTA, `registro:${usuarioId}`)) {
+  // Frena a quien prueba nombres de usuario o códigos de invitación, o llena de correos a otra persona
+  if (await superaLimite(solicitud, env.LIMITE_ENLACES_POR_CORREO, `registro:${datos.correo}`)) {
     return { error: ERROR_DE_INTENTOS };
   }
-  return conDuracionMinima(registrar(usuarioId, datos));
+  return conDuracionMinima(iniciarRegistro(datos, obtenerDestinoSeguro(volverA)));
 }
 
-async function registrar(
-  usuarioId: number,
+async function iniciarRegistro(
   { contrasena, codigoDeInvitacion, ...datos }: DatosDeRegistro,
+  volverA: string,
 ): Promise<{ error?: string }> {
+  if (await repositorio.buscarCorreoPorUsername(datos.username)) return { error: ERROR_DE_USERNAME };
   const invitadoPor = codigoDeInvitacion
-    ? await repositorio.buscarUsuarioPorCodigoDeInvitacion(codigoDeInvitacion)
+    ? await repositorio.buscarInvitadorDisponible(codigoDeInvitacion)
     : null;
   if (invitadoPor === undefined) return { error: ERROR_DE_INVITACION };
 
+  if (await repositorio.existeCuentaConCorreo(datos.correo)) {
+    waitUntil(enviarAvisoDeCuentaExistente(datos.correo));
+    return {};
+  }
+
+  const token = randomBytes(32).toString("base64url");
   const hashDeContrasena = await (await auth.$context).password.hash(contrasena);
-  const registro = { ...datos, invitadoPor, codigoInvitacion: generarCodigoDeInvitacion() };
-  const restriccion = await repositorio.guardarRegistro(usuarioId, registro, hashDeContrasena);
+  await repositorio.guardarRegistroPendiente(
+    calcularHashDelEnlace(token),
+    { ...datos, invitadoPor, hashDeContrasena },
+    new Date(Date.now() + HORAS_PARA_CONFIRMAR_REGISTRO * 60 * 60 * 1000),
+  );
+  waitUntil(enviarEnlaceDeConfirmacion(datos.correo, token, volverA));
+  return {};
+}
+
+// Los correos no incluyen el nombre escrito: cualquiera podría usarlo para enviar mensajes a otra persona
+function enviarEnlaceDeConfirmacion(destinatario: string, token: string, volverA: string) {
+  const enlace = new URL("/registro/confirmar", env.BETTER_AUTH_URL);
+  enlace.searchParams.set("token", token);
+  enlace.searchParams.set("volverA", volverA);
+  return enviarCorreo({
+    destinatario,
+    asunto: "Confirmá tu correo en Tutorías",
+    texto: `Para terminar tu registro, abrí este enlace y escribí la contraseña que elegiste:\n${enlace}\n\nSirve una sola vez y vence en ${HORAS_PARA_CONFIRMAR_REGISTRO} horas.\nSi no te registraste, ignorá este correo.`,
+  });
+}
+
+function enviarAvisoDeCuentaExistente(destinatario: string) {
+  return enviarCorreo({
+    destinatario,
+    asunto: "Ya tenés una cuenta en Tutorías",
+    texto: `Alguien intentó registrarse con este correo, que ya tiene una cuenta.\n\nSi fuiste vos, entrá en ${new URL("/entrar", env.BETTER_AUTH_URL)}\nSi olvidaste tu contraseña, pedí un enlace en ${new URL("/entrar/enlace", env.BETTER_AUTH_URL)}\n\nSi no fuiste vos, ignorá este correo: tu cuenta no cambió.`,
+  });
+}
+
+/**
+ * Crea la cuenta y devuelve la cookie de su sesión.
+ * Pide la contraseña del registro porque alguien pudo registrarse con un correo ajeno: si bastara el enlace,
+ * su dueño activaría una cuenta cuya contraseña conoce otra persona.
+ */
+export async function confirmarRegistro(solicitud: Request, token: string, contrasena: string) {
+  const hashDelEnlace = calcularHashDelEnlace(token);
+  if (await superaLimite(solicitud, env.LIMITE_ENTRADAS_POR_CUENTA, hashDelEnlace)) {
+    return { error: ERROR_DE_INTENTOS };
+  }
+  return conDuracionMinima(crearCuentaConfirmada(solicitud, hashDelEnlace, contrasena));
+}
+
+async function crearCuentaConfirmada(
+  solicitud: Request,
+  hashDelEnlace: string,
+  contrasena: string,
+): Promise<{ cookies?: Headers; error?: string }> {
+  const pendiente = await repositorio.buscarRegistroPendiente(hashDelEnlace);
+  if (!pendiente) return { error: ERROR_DE_ENLACE };
+
+  const { registro, creadoEn } = pendiente;
+  const { password } = await auth.$context;
+  if (!(await password.verify({ hash: registro.hashDeContrasena, password: contrasena }))) {
+    return { error: "Esa no es la contraseña que elegiste al registrarte." };
+  }
+
+  const crear = (datos: repositorio.RegistroPendiente) =>
+    repositorio.crearCuenta(hashDelEnlace, datos, generarCodigoDeInvitacion(), creadoEn);
+  let restriccion = await crear(registro);
+  // El código de invitación se agotó mientras confirmaba: se crea la cuenta sin él
+  if (restriccion === "usuarios_limite_de_invitaciones") {
+    restriccion = await crear({ ...registro, invitadoPor: null });
+  }
 
   switch (restriccion) {
     case null:
-    case "credenciales_proveedor_cuenta_en_proveedor_key": // El formulario se envió dos veces a la vez
-      return {};
+    case "usuarios_correo_key": // Ya confirmó con otro enlace: entra si la contraseña es la de su cuenta
+      break;
     case "usuarios_username_key":
-      return { error: "Ese nombre de usuario ya está ocupado. Probá con otro." };
-    case "usuarios_limite_de_invitaciones":
-      return { error: ERROR_DE_INVITACION };
+      return { error: "Alguien ocupó ese nombre de usuario antes de que confirmaras. Registrate de nuevo con otro." };
     case "usuarios_codigo_invitacion_key":
-      return { error: "No pudimos guardar tus datos. Probá de nuevo." };
+    case "usuarios_pkey":
+      return { error: "No pudimos crear tu cuenta. Probá de nuevo." };
     default:
       throw new Error(`El registro incumple la restricción ${restriccion}`);
   }
+
+  const cookies = obtenerCookiesDeSesion(
+    await auth.api.signInEmail({
+      body: { email: registro.correo, password: contrasena },
+      headers: solicitud.headers,
+      asResponse: true,
+    }),
+  );
+  return cookies ? { cookies } : { error: ERROR_DE_ENLACE };
+}
+
+function calcularHashDelEnlace(token: string) {
+  return `registro:${createHash("sha256").update(token).digest("base64url")}`;
 }
 
 function generarCodigoDeInvitacion() {

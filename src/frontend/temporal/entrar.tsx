@@ -43,10 +43,9 @@ export default function Entrar({ actionData }: Route.ComponentProps) {
         <button disabled={enviando} className="border p-2">{enviando ? "Entrando…" : "Entrar"}</button>
       </Form>
       {actionData && <p role="alert" className="mt-4">{actionData.error}</p>}
-      <p className="mt-4">
-        <Link to={`/entrar/enlace${search}`} className="underline">
-          Crear cuenta u olvidé mi contraseña
-        </Link>
+      <p className="mt-4 flex gap-4">
+        <Link to={`/registro${search}`} className="underline">Crear cuenta</Link>
+        <Link to={`/entrar/enlace${search}`} className="underline">Olvidé mi contraseña</Link>
       </p>
     </>
   );

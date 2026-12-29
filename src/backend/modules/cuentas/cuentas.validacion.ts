@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export type DatosDeContacto = { nombre: string; apellidos: string; telefono: string };
 export type DatosDeRegistro = DatosDeContacto & {
+  correo: string;
   username: string;
   contrasena: string;
   fechaNacimiento: string;
@@ -9,6 +10,7 @@ export type DatosDeRegistro = DatosDeContacto & {
 };
 
 export const DESTINO_POR_DEFECTO = "/mi-cuenta";
+export const ERROR_DE_CORREO = "Revisá el correo: parece que está mal escrito.";
 
 /** Solo acepta páginas de este sitio, para que un enlace manipulado no lleve a otro. */
 export function obtenerDestinoSeguro(destinoPedido: string | null) {
@@ -42,6 +44,9 @@ export function validarDatosDeRegistro(datosRecibidos: DatosDeRegistro) {
   const { datos: contacto, error } = validarDatosDeContacto(datosRecibidos);
   if (!contacto) return { error };
 
+  const correo = normalizarCorreo(datosRecibidos.correo);
+  if (!correo) return { error: ERROR_DE_CORREO };
+
   const { contrasena, fechaNacimiento } = datosRecibidos;
   const username = datosRecibidos.username.trim().toLowerCase();
   if (!/^[a-z0-9._]{3,20}$/.test(username)) {
@@ -53,7 +58,7 @@ export function validarDatosDeRegistro(datosRecibidos: DatosDeRegistro) {
   if (!esFechaDeNacimientoPosible(fechaNacimiento)) return { error: "Revisá tu fecha de nacimiento." };
 
   const codigoDeInvitacion = datosRecibidos.codigoDeInvitacion.trim();
-  return { datos: { ...contacto, username, contrasena, fechaNacimiento, codigoDeInvitacion } };
+  return { datos: { ...contacto, correo, username, contrasena, fechaNacimiento, codigoDeInvitacion } };
 }
 
 function limpiarEspacios(texto: string) {

@@ -14,7 +14,7 @@ create table roles (
 );
 insert into roles (id, nombre) values (1, 'usuario'), (2, 'administrador');
 
--- La cuenta nace al confirmar el correo; los demás datos se completan después (HU-07)
+-- La cuenta se crea al confirmar el correo. Los datos opcionales son para quien entre con Google (HU-05)
 create table usuarios (
   -- 9 dígitos al azar: no revela cuántos usuarios hay ni permite adivinar otros
   id integer primary key default 100000000 + floor(random() * 900000000)::integer,

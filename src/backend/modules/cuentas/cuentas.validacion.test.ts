@@ -11,6 +11,7 @@ const registroValido = {
   nombre: "Ana",
   apellidos: "Mora Solís",
   telefono: "88887777",
+  correo: "ana@gmail.com",
   username: "ana.mora",
   contrasena: "una clave larga",
   fechaNacimiento: "2005-03-10",

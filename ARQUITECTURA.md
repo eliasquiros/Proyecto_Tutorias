@@ -51,8 +51,8 @@ Fecha de las decisiones: diciembre de 2026. Precios en dólares, con tipo de cam
   - **Cloudflare D1:** $0 y un solo proveedor, pero usa SQLite, tiene un máximo de 10 GB y complica migrar a PostgreSQL.
 
 ### D3. Inicio de sesión con correo y contraseña
-- **Decisión:** Better Auth dentro de la app. La cuenta se crea al confirmar el correo con un enlace, y después se entra con contraseña o con otro enlace. Google se agrega más adelante. Se acepta cualquier correo.
-- **Por qué:** entrar no depende de que llegue un correo cada vez, y los usuarios quedan en la base de datos propia. Confirmar el correo antes de pedir los demás datos evita revelar si un correo ya tiene cuenta.
+- **Decisión:** Better Auth dentro de la app. La persona se registra primero y su cuenta se crea al confirmar el correo. Después entra con contraseña o con un enlace. Google se agrega más adelante. Se acepta cualquier correo.
+- **Por qué:** entrar no depende de que llegue un correo cada vez, y los usuarios quedan en la base de datos propia. Confirmar el correo al final hace más corto el inicio. El registro responde igual si el correo ya tiene cuenta, y para confirmarlo se pide la contraseña, así nadie deja lista una cuenta con el correo de otra persona.
 - **Costo de la decisión:** de las contraseñas se guarda solo el hash, y calcular uno seguro puede superar los 10 ms de procesamiento del plan gratuito de Workers. Hay que medirlo antes de publicar; si lo supera, se necesita el plan de $5 al mes.
 - **Cambio:** reemplaza la decisión inicial de no usar contraseñas.
 - **Roles:** usuario, que es el rol por defecto, y administrador. Ser tutor no es un rol: depende de tener cursos aprobados. Ver [MODELO_DE_DATOS.md](MODELO_DE_DATOS.md).

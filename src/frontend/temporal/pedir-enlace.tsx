@@ -14,7 +14,7 @@ export default function PedirEnlace({ actionData }: Route.ComponentProps) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Entrar o crear cuenta con un enlace</h1>
+      <h1 className="text-2xl font-semibold">Entrar con un enlace</h1>
       <Form method="post" className="mt-4 grid gap-2">
         <label htmlFor="correo">Correo</label>
         <input id="correo" name="correo" type="email" autoComplete="email" required className="border p-2" />
@@ -25,7 +25,7 @@ export default function PedirEnlace({ actionData }: Route.ComponentProps) {
       {actionData?.error && <p role="alert" className="mt-4">{actionData.error}</p>}
       {actionData && !actionData.error && (
         <p role="status" className="mt-4">
-          Si el correo está bien escrito, te llegará un enlace que sirve una sola vez y vence en 15 minutos. Si no
+          Si ese correo tiene una cuenta, te llegará un enlace que sirve una sola vez y vence en 15 minutos. Si no
           llega, revisá el correo no deseado o esperá un minuto y pedí otro.
         </p>
       )}

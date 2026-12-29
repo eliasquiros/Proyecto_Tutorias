@@ -17,14 +17,13 @@ export const auth = betterAuth({
     provider: "pg",
     schema: { user: usuarios, session: accesos, account: credenciales, verification: verificaciones },
   }),
-  // Las cuentas solo se crean al confirmar el correo con un enlace
+  // Las cuentas solo las crea confirmarRegistro, en cuentas.service.ts
   emailAndPassword: { enabled: true, disableSignUp: true },
   user: {
     additionalFields: {
       apellidos: { type: "string", required: false, input: false },
       username: { type: "string", required: false, input: false },
       telefono: { type: "string", required: false, input: false },
-      condicionesAceptadasEn: { type: "date", required: false, input: false },
     },
   },
   // La sesión dura 7 días desde que se entra, sin renovarse
@@ -48,6 +47,7 @@ export const auth = betterAuth({
     magicLink({
       expiresIn: MINUTOS_DE_VALIDEZ_DEL_ENLACE * 60,
       storeToken: "hashed",
+      disableSignUp: true,
       sendMagicLink({ email, token, metadata }) {
         const enlace = new URL("/entrar/confirmar", env.BETTER_AUTH_URL);
         enlace.searchParams.set("token", token);
