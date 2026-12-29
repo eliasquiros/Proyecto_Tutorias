@@ -18,7 +18,7 @@ Fecha de las decisiones: diciembre de 2026. Precios en dólares, con tipo de cam
 |---|---|---|---|---|
 | Frontend y backend | Cloudflare Workers, plan gratuito | $0 | Baja | 100.000 solicitudes al día; el plan de $5 sube a 10 millones al mes |
 | Base de datos | Neon Launch (PostgreSQL) | ~$1–10, según actividad | Baja | Crece con el uso; migrable a otro PostgreSQL |
-| Inicio de sesión | Better Auth en la app, con Google y enlace por correo | $0 | Media | Sin límite de usuarios; los datos son propios |
+| Inicio de sesión | Better Auth en la app, con enlace por correo, contraseña y, más adelante, Google | $0 | Media | Sin límite de usuarios; los datos son propios |
 | Comprobantes de pago | Cloudflare R2 | $0 (10 GB gratis) | Baja | $0,015 por GB adicional |
 | Correos de la app | Resend, plan gratuito | $0 | Baja | 3.000 al mes y 100 al día; Pro a $20 para 50.000 |
 | Dominio y DNS | Cloudflare Registrar | ~$0,90 | Muy baja | No aplica |
@@ -50,10 +50,12 @@ Fecha de las decisiones: diciembre de 2026. Precios en dólares, con tipo de cam
   - **AWS Amplify Pro:** $20 fijos al mes, y el producto se relanzó en noviembre de 2026.
   - **Cloudflare D1:** $0 y un solo proveedor, pero usa SQLite, tiene un máximo de 10 GB y complica migrar a PostgreSQL.
 
-### D3. Inicio de sesión sin contraseñas
-- **Decisión:** Better Auth dentro de la app, con inicio por Google o por un enlace enviado al correo. Se acepta cualquier correo.
-- **Por qué:** no hay que guardar, cifrar ni recuperar contraseñas. Además, evita superar el límite de 10 ms de procesamiento del plan gratuito de Workers, y los usuarios quedan en la base de datos propia.
-- **Roles:** estudiante, tutor y administrador. Los tutores se activan solo con aprobación.
+### D3. Inicio de sesión con correo y contraseña
+- **Decisión:** Better Auth dentro de la app. La cuenta se crea al confirmar el correo con un enlace, y después se entra con contraseña o con otro enlace. Google se agrega más adelante. Se acepta cualquier correo.
+- **Por qué:** entrar no depende de que llegue un correo cada vez, y los usuarios quedan en la base de datos propia. Confirmar el correo antes de pedir los demás datos evita revelar si un correo ya tiene cuenta.
+- **Costo de la decisión:** de las contraseñas se guarda solo el hash, y calcular uno seguro puede superar los 10 ms de procesamiento del plan gratuito de Workers. Hay que medirlo antes de publicar; si lo supera, se necesita el plan de $5 al mes.
+- **Cambio:** reemplaza la decisión inicial de no usar contraseñas.
+- **Roles:** usuario, que es el rol por defecto, y administrador. Ser tutor no es un rol: depende de tener cursos aprobados. Ver [MODELO_DE_DATOS.md](MODELO_DE_DATOS.md).
 - **Descartado:**
   - **Cloudflare Zero Trust:** es para usuarios internos, con máximo 50 en el plan gratuito.
   - **Autenticación administrada por Neon:** ata más a Neon y no permite verificación en dos pasos ni plugins propios.

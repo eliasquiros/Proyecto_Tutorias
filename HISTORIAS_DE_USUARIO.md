@@ -1,6 +1,6 @@
 # Historias de usuario del MVP
 
-Describe qué necesita cada persona que usa la plataforma y para qué. Se basa en [MVP.md](MVP.md) y [ARQUITECTURA.md](ARQUITECTURA.md).
+Describe qué necesita cada persona que usa la plataforma y para qué. Se basa en [MVP.md](MVP.md) y [ARQUITECTURA.md](ARQUITECTURA.md). Lo que se guarda de cada cosa está en [MODELO_DE_DATOS.md](MODELO_DE_DATOS.md).
 
 ## Cómo usar este documento
 
@@ -25,6 +25,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 | Cupo | Espacio para una persona dentro de un grupo |
 | Organizador, invitado, integrante | Quien crea el grupo, quien recibe el enlace y quien ya se unió |
 | Pago aprobado | Pago que un administrador ya revisó y aceptó |
+| Falta | Cancelar con menos de 8 horas o no presentarse |
 
 ---
 
@@ -51,7 +52,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 **Esencial** · Como visitante, quiero leer los términos y la política de privacidad, para saber qué acepto y qué se hace con mis datos.
 - Ambos documentos se pueden abrir sin tener cuenta.
 - Explican qué datos se guardan, para qué, por cuánto tiempo (P9) y cómo pedir su eliminación.
-- Incluyen la política de cancelación, ausencias y devoluciones (P3).
+- Incluyen la [política](#política-de-cancelación), ausencias y devoluciones.
 
 ---
 
@@ -62,23 +63,28 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - La primera vez se crea la cuenta; después se entra a la misma.
 - Se acepta cualquier cuenta de Google, sin exigir correo del TEC.
 - Si se cancela o falla el ingreso, se muestra un mensaje y se puede reintentar.
+- *Mientras tanto:* se entra con el correo (HU-06) o con contraseña (HU-67).
 
 ### HU-06. Entrar con un enlace al correo
-**Importante** · Como persona que no usa Google, quiero recibir un enlace de acceso en mi correo, para entrar sin contraseña.
+**Esencial** · Como usuario, quiero recibir un enlace de acceso en mi correo, para crear mi cuenta o entrar si olvidé mi contraseña.
 - El enlace sirve una sola vez y el correo indica cuándo vence.
 - Si no llega o venció, puedo pedir otro y se me sugiere revisar el correo no deseado.
 - Si ese correo ya tiene cuenta con Google, entro a la misma cuenta.
-- *Mientras tanto:* solo se puede entrar con Google. Es la primera historia por agregar después del lanzamiento.
+- La respuesta es la misma tenga o no cuenta ese correo.
 
 ### HU-07. Completar mis datos y aceptar las condiciones
 **Esencial** · Como usuario nuevo, quiero completar solo los datos necesarios, para empezar sin llenar formularios largos.
-- Se piden nombre y teléfono, y se explica para qué se usan.
+- Después de confirmar mi correo, se piden nombre, apellidos, nombre de usuario, contraseña, fecha de nacimiento y teléfono, y se explica para qué se usan.
+- A quien entra con Google no se le pide contraseña.
+- El nombre de usuario no se puede repetir. Si está ocupado, se me avisa sin perder lo que escribí.
+- Puedo escribir el código de invitación de otra persona (HU-68).
+- Mi cuenta se crea como usuario normal; el rol no se muestra ni se puede elegir.
 - No se puede continuar sin aceptar los términos y la política de privacidad.
 - Al terminar, vuelvo a lo que estaba haciendo, por ejemplo una reserva.
 
 ### HU-08. Editar mis datos
-**Importante** · Como usuario, quiero corregir mi nombre o teléfono, para que el tutor o el equipo puedan contactarme.
-- Puedo cambiar nombre y teléfono.
+**Importante** · Como usuario, quiero corregir mi nombre, apellidos o teléfono, para que el tutor o el equipo puedan contactarme.
+- Puedo cambiar nombre, apellidos y teléfono.
 - Se me confirma que el cambio se guardó.
 - *Mientras tanto:* se pide el cambio por el medio de contacto.
 
@@ -104,6 +110,13 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - Se me informa qué se borra y qué se conserva por obligación (P9), y se pide confirmación.
 - No puedo eliminarla si tengo próximas sesiones, pagos o devoluciones pendientes.
 - *Mientras tanto:* se solicita por el medio de contacto y el equipo la elimina.
+
+### HU-67. Entrar con contraseña
+**Esencial** · Como usuario, quiero entrar con mi contraseña, para no esperar un correo cada vez.
+- Puedo usar mi correo o mi nombre de usuario.
+- Si algo no coincide, el mensaje es el mismo y no indica cuál dato falló ni si la cuenta existe.
+- Tras varios intentos seguidos, debo esperar antes de probar de nuevo.
+- Si la olvidé, puedo entrar con un enlace al correo (HU-06).
 
 ---
 
@@ -140,7 +153,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 **Esencial** · Como estudiante, quiero reservar un horario con un tutor, para asegurar mi repaso.
 - Antes de confirmar veo curso, tutor, fecha, hora, duración, modalidad, lugar y precio total, incluido el costo del espacio si lo hay (P12).
 - Dos personas no pueden reservar el mismo horario.
-- No se puede reservar con menos anticipación que la mínima (P7).
+- No se puede reservar con menos de 12 horas de anticipación.
 - Un tutor no puede reservar sus propias sesiones.
 
 ### HU-18. Tener un plazo claro para pagar
@@ -194,7 +207,9 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - La sesión se confirma con 4 pagos aprobados de ₡3.000. Esta regla y las siguientes se muestran antes de pagar.
 - Si al vencer el plazo solo hay 3, se nos ofrece continuar por ₡4.000 cada uno. Se confirma solo si los 3 aceptamos y pagamos los ₡1.000 de diferencia a tiempo (P1).
 - Si alguno no acepta, o hay menos de 3 pagos, la sesión se cancela y se devuelve todo el dinero a quienes pagaron.
-- Si alguien se retira, aunque sea el organizador, se aplica la misma regla a quienes quedan.
+- Si alguien se retira antes de que la sesión se confirme, aunque sea el organizador, su cupo vuelve a abrirse mientras el grupo siga vigente.
+- Si alguien se retira a tiempo de una sesión ya confirmada y quedamos 3, la sesión sigue sin cobrarnos más. Si quedamos menos de 3, se cancela y se devuelve todo.
+- Si hay un comprobante sin revisar al vencer el plazo, se espera su revisión antes de decidir.
 - Se avisa a todos los integrantes de cada cambio.
 
 ---
@@ -220,10 +235,25 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-29. Indicar dónde recibo mi dinero
 **Importante** · Como tutor, o como estudiante con una devolución, quiero indicar mi número SINPE y el titular, para recibir el dinero en el lugar correcto.
-- Al estudiante solo se le pide si tiene una devolución.
+- Al tutor se le pide al registrar sus datos, y al estudiante solo si tiene una devolución.
 - Solo lo vemos los administradores y yo.
 - Si cambia, se me avisa por correo.
 - *Mientras tanto:* el equipo lo solicita directamente a la persona.
+
+### HU-68. Invitar amigos
+**Importante** · Como usuario, quiero compartir mi código de invitación, para que un amigo y yo recibamos un descuento.
+- Tengo un código único de 6 dígitos, que sirve para 2 personas en total.
+- Solo lo puede usar una persona nueva, al registrarse, y no puedo usar el mío.
+- La persona nueva recibe un descuento para su primera reserva. Yo recibo el mío cuando complete su primera sesión pagada.
+- Si el código no existe o ya se agotó, el mensaje es el mismo y no dice de quién es.
+- *Mientras tanto:* no se ofrecen descuentos por invitación.
+
+### HU-69. Usar un descuento
+**Importante** · Como estudiante, quiero usar mis descuentos al reservar, para pagar menos.
+- Veo cada descuento con su motivo, monto y vencimiento.
+- Uso uno por reserva, y veo el monto final antes de confirmar.
+- Si se me devuelve todo el dinero, recibo lo que pagué y recupero el descuento.
+- *Mientras tanto:* un administrador anota el descuento y ajusta el monto por pagar.
 
 ---
 
@@ -243,14 +273,14 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-32. Cancelar mi reserva
 **Importante** · Como estudiante, quiero cancelar una reserva, para liberar el espacio si no puedo ir.
-- Antes de confirmar veo si me corresponde una devolución (P3).
+- Antes de confirmar veo cuánto se me devolverá según la [política](#política-de-cancelación), y si contará como falta.
 - Se avisa al tutor. Si era individual, el horario se libera; si era de grupo, se libera solo mi cupo.
 - *Mientras tanto:* se pide por el medio de contacto y un administrador la cancela (HU-53).
 
 ### HU-33. Saber que mi sesión fue cancelada
 **Esencial** · Como estudiante, quiero enterarme si mi sesión se cancela y qué opciones tengo, para no llegar al examen sin ayuda.
 - El aviso llega por correo y aparece en la plataforma en cuanto se registra la cancelación.
-- Indica el motivo, la devolución que me corresponde (P3) y cómo pedir otra opción.
+- Indica el motivo, la devolución que me corresponde según la [política](#política-de-cancelación), su fecha límite y cómo pedir otra opción.
 
 ### HU-34. Aceptar otro tutor u otra fecha
 **Deseable** · Como estudiante con una sesión cancelada, quiero aceptar una alternativa, para no perder mi repaso.
@@ -262,7 +292,8 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 ### HU-35. Reportar un problema
 **Importante** · Como estudiante o tutor, quiero reportar un problema con una sesión, para que alguien lo resuelva de forma justa.
 - Puedo indicar que la sesión no se dio, ausencia, atraso, asistencia mal registrada, mala conducta u otro motivo.
-- Puedo hacerlo dentro de un plazo visible (P3).
+- Puedo hacerlo hasta 3 días naturales después de la sesión, y el plazo es visible.
+- Si falta el tutor, lo reporta el estudiante y lo confirma un administrador.
 - Se confirma la recepción y se me avisa cuando se resuelve.
 - *Mientras tanto:* se reporta por el medio de contacto.
 
@@ -320,13 +351,14 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-44. Avisar que no puedo dar una sesión
 **Importante** · Como tutor, quiero avisar que no puedo dar una sesión, para que los estudiantes busquen otra opción a tiempo.
-- Indico el motivo y veo las consecuencias según la política (P3).
+- Indico el motivo y veo las consecuencias según la [política](#política-de-cancelación).
 - Se avisa a los administradores y se cancela la sesión para los estudiantes (HU-33).
 - *Mientras tanto:* el tutor avisa al equipo y un administrador la cancela (HU-53).
 
 ### HU-45. Registrar la asistencia
 **Esencial** · Como tutor, quiero marcar la sesión como realizada y quién asistió, para recibir mi pago.
-- Solo puedo marcarla después de la hora de finalización.
+- Solo puedo marcarla como realizada después de la hora de finalización.
+- Si nadie llega, puedo reportar la ausencia desde el minuto 30.
 - Marco a cada estudiante como presente o ausente.
 - Si no la registro, recibo un aviso; si sigue pendiente, pasa a los administradores.
 
@@ -360,6 +392,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-50. Suspender una cuenta
 **Deseable** · Como administrador, quiero suspender a un tutor o estudiante, para proteger a los demás ante un problema.
+- Con 3 faltas se avisa a los administradores, que deciden si suspenden la cuenta. No se suspende sola.
 - La cuenta suspendida no puede reservar ni publicar horarios, y se le informa el motivo.
 - Se listan sus próximas sesiones para decidir qué hacer con ellas.
 - *Mientras tanto:* se retira la aprobación del tutor o se cancelan las reservas del estudiante.
@@ -379,7 +412,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-53. Cancelar una reserva o sesión
 **Esencial** · Como administrador, quiero cancelar una reserva o una sesión completa, para resolver cuando alguien no puede asistir.
-- Indico el motivo y si corresponde devolución (P3).
+- Indico el motivo, y la devolución se calcula según la [política](#política-de-cancelación).
 - Se avisa a todos los afectados.
 - El horario o cupo se libera si todavía se puede usar.
 
@@ -392,13 +425,16 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-55. Gestionar devoluciones
 **Importante** · Como administrador, quiero registrar las devoluciones, para que ningún estudiante pierda su dinero.
-- Se listan las pendientes con estudiante, monto y motivo.
+- Se listan las pendientes con estudiante, monto, motivo y fecha límite, primero las que vencen antes.
+- El plazo es de 3 días naturales desde la cancelación, o desde que la persona indica su SINPE si aún no lo había dado.
 - Al marcarla como realizada se avisa al estudiante, y queda registrado quién la hizo, cuándo y su referencia.
 - *Mientras tanto:* se llevan en una hoja de cálculo. La obligación de devolver existe desde el primer día.
 
 ### HU-56. Pagar a los tutores
 **Importante** · Como administrador, quiero saber cuánto pagar a cada tutor, para cumplirles a tiempo.
-- El monto incluye únicamente sesiones realizadas, sin reportes abiertos, y ya tiene restada la comisión (P6).
+- El monto incluye las sesiones realizadas y lo que corresponde al tutor por ausencias o cancelaciones tardías de estudiantes. Ya tiene restada la comisión (P6).
+- Una sesión se puede pagar cuando pasan los 3 días naturales para reclamar y no tiene reportes abiertos.
+- Los descuentos de los estudiantes no reducen lo que recibe el tutor.
 - Al marcar el pago como realizado queda registrado quién lo hizo, cuándo y su referencia.
 - *Mientras tanto:* se calcula en una hoja de cálculo.
 
@@ -472,32 +508,61 @@ HU-63, HU-64 y HU-65 se revisan en **cada pantalla** que se construya, no una so
 
 | Etapa | Historias | Resultado |
 |---|---|---|
-| 1. Base y acceso | HU-05, HU-07, HU-09, HU-47, HU-63, HU-65 | Se puede entrar de forma segura |
+| 1. Base y acceso | HU-06, HU-07, HU-67, HU-09, HU-47, HU-63, HU-65 | Se puede entrar de forma segura |
 | 2. Oferta | HU-49, HU-41, HU-13, HU-16 | Hay tutores visibles con horarios |
 | 3. Primera reserva pagada | HU-17, HU-18, HU-26, HU-27, HU-51, HU-28, HU-20, HU-30, HU-42, HU-43 | Una reserva individual funciona de principio a fin. **Probarla con personas reales** |
 | 4. Grupos | HU-21, HU-22, HU-23, HU-24, HU-25 | Funciona la propuesta de valor principal |
 | 5. Cambios y cierre | HU-53, HU-33, HU-45, HU-36 | Se puede cancelar, cerrar y calificar una sesión |
 | 6. Listo para lanzar | HU-01, HU-02, HU-04 | **Lanzamiento del piloto** |
-| 7. Importantes, en este orden | HU-06, HU-19, HU-37, HU-14, HU-31, HU-32, HU-44, HU-55, HU-52, HU-56, HU-29, HU-48, HU-35, HU-59, HU-61, HU-66, HU-54, HU-38, HU-40, HU-03, HU-08, HU-64 | Menos trabajo manual |
+| 7. Importantes, en este orden | HU-05, HU-19, HU-37, HU-14, HU-31, HU-32, HU-44, HU-55, HU-52, HU-56, HU-29, HU-48, HU-35, HU-59, HU-61, HU-66, HU-54, HU-38, HU-40, HU-03, HU-08, HU-64, HU-69, HU-68 | Menos trabajo manual |
 | 8. Deseables | HU-10, HU-11, HU-12, HU-15, HU-34, HU-39, HU-46, HU-50, HU-57, HU-58, HU-60, HU-62 | Solo si el piloto demuestra que hacen falta |
 
 **Cómo trabajarla entre dos:** acuerden primero qué información muestra y qué acciones permite cada historia. Con eso pueden avanzar en paralelo y unirla al final. No conviene empezar otra etapa con historias a medias.
 
 ---
 
+## Política de cancelación
+
+| Situación | Sesión individual | Sesión grupal |
+|---|---|---|
+| El estudiante cancela 8 horas antes o más | Devolución total | Devolución total |
+| Cancela con menos de 8 horas y hasta 1 hora antes | Devolución de la mitad | Sin devolución |
+| Cancela con menos de 1 hora, o no se presenta | Sin devolución | Sin devolución |
+| Falta el tutor | Devolución total y un descuento para otra ocasión | Lo mismo para cada persona que pagó |
+
+En grupo no hay devolución parcial porque la sesión se da igual para los demás, y el tutor la prepara completa.
+
+**Atrasos**
+
+| Quién | Tolerancia | Después |
+|---|---|---|
+| Tutor | 10 minutos | Cuenta como ausente. Si llega antes, repone esos minutos al final |
+| Estudiante, sesión individual | 30 minutos | El tutor puede irse, reporta la ausencia y recibe su pago |
+| Estudiantes, sesión grupal | 30 minutos, solo si no llega nadie | Igual que en la individual. Si llega al menos uno, la sesión se da |
+
+El atraso del estudiante cuenta como tiempo de su sesión: si era de 2 a 4 y llega a las 2:25, termina a las 4.
+
+**Faltas:** toda cancelación queda registrada, pero solo es falta cancelar con menos de 8 horas o no presentarse. Se aplica a estudiantes y a tutores.
+
+**Dinero**
+- Las devoluciones se entregan en 3 días naturales.
+- Lo que no se devuelve al estudiante es para el tutor, menos la comisión.
+- Los reclamos se aceptan hasta 3 días naturales después de la sesión.
+
+---
+
 ## Decisiones pendientes
 
-**Bloquean el inicio de las etapas 3 y 4:** P1, P2, P3 y P7.
+**Bloquean el inicio de las etapas 3 y 4:** P1, P2 y P7. La P3 ya se resolvió en la [política de cancelación](#política-de-cancelación).
 
 | # | Decisión | Afecta a |
 |---|---|---|
-| P1 | Cuánto tiempo tienen las 3 personas para aceptar y pagar la diferencia, y si se les cobra cuando quien se retiró no recibe devolución (en ese caso ya están los ₡12.000) | HU-25 |
+| P1 | Cuánto tiempo tienen las 3 personas para aceptar y pagar la diferencia | HU-25 |
 | P2 | Cuánto se aparta un horario: mientras paga una persona y mientras se completa un grupo | HU-18, HU-21 |
-| P3 | Cancelaciones, ausencias del estudiante o del tutor, atraso tolerado, plazo para reclamar y devoluciones | HU-04, HU-32, HU-33, HU-35, HU-44, HU-53 |
 | P4 | Nota mínima y prueba aceptada para ser tutor | HU-38, HU-49 |
 | P5 | Anticipación del recordatorio y del aviso por enlace faltante | HU-31, HU-43 |
-| P6 | Porcentaje de comisión y fecha de pago a tutores | HU-46, HU-56 |
-| P7 | Anticipación mínima para reservar y plazo máximo para revisar pagos | HU-17, HU-27 |
+| P6 | Porcentaje de comisión, fecha de pago a tutores (nunca antes de los 3 días para reclamar) y monto y vigencia de los descuentos. Propuesta inicial: ₡1.000 por 60 días | HU-46, HU-56, HU-68, HU-69 |
+| P7 | Plazo máximo para revisar pagos | HU-27 |
 | P8 | Cómo se contactan tutor y estudiante el día de la sesión, y si se comparten teléfonos | HU-30 |
 | P9 | Cuánto tiempo se guardan comprobantes, pruebas de nota y datos personales | HU-04, HU-12 |
 | P10 | Si se aceptan menores de edad y con qué condiciones | Términos y registro |

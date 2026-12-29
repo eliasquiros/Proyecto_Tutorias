@@ -117,7 +117,7 @@ Si los grupos no se completan, se revisa el modelo grupal. Si no se venden sesio
 - [ ] Reclutar 2 o 3 tutores verificados por curso.
 - [ ] Definir la sede inicial y los lugares presenciales aprobados.
 - [ ] Si se usan espacios del TEC, confirmar con quien los administra que se permite una actividad cobrada.
-- [ ] Definir la política de cancelación, ausencias y reembolsos.
+- [x] Definir la [política de cancelación](HISTORIAS_DE_USUARIO.md#política-de-cancelación), ausencias y reembolsos.
 - [ ] Cumplir la protección de datos personales y revisar obligaciones tributarias.
 - [ ] Invitar primero a quienes en la encuesta aceptaron probar la app o pidieron aviso.
 

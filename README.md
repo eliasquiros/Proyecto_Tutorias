@@ -68,3 +68,4 @@ Las credenciales y los archivos de asistentes de IA no se suben al repositorio.
 - [MVP.md](MVP.md): problema, alcance, precios y metas del piloto.
 - [HISTORIAS_DE_USUARIO.md](HISTORIAS_DE_USUARIO.md): qué necesita cada usuario y en qué orden se construye.
 - [ARQUITECTURA.md](ARQUITECTURA.md): herramientas elegidas, razones y costos.
+- [MODELO_DE_DATOS.md](MODELO_DE_DATOS.md): qué guarda la plataforma y cómo se relaciona.
