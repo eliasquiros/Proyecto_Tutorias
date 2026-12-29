@@ -1,12 +1,12 @@
 import { and, count, eq, gt, inArray, like, lt, sql } from "drizzle-orm";
 import { baseDeDatos } from "~/backend/db/conexion";
 import { accesos, usuarios, verificaciones } from "~/backend/db/esquema";
-import type { DatosDeContacto } from "./cuentas.validacion";
+import type { NombreCompleto } from "./cuentas.validacion";
 
 const USOS_POR_CODIGO_DE_INVITACION = 2;
 
 /** Datos de alguien que se registró y todavía no confirma su correo. */
-export type RegistroPendiente = DatosDeContacto & {
+export type RegistroPendiente = NombreCompleto & {
   correo: string;
   username: string;
   fechaNacimiento: string;
@@ -14,13 +14,13 @@ export type RegistroPendiente = DatosDeContacto & {
   hashDeContrasena: string;
 };
 
-export async function guardarDatosDeContacto(
+export async function guardarNombreCompleto(
   usuarioId: number,
-  { nombre, apellidos, telefono }: DatosDeContacto,
+  { nombre, apellidos }: NombreCompleto,
 ) {
   await baseDeDatos
     .update(usuarios)
-    .set({ name: nombre, apellidos, telefono, updatedAt: new Date() })
+    .set({ name: nombre, apellidos, updatedAt: new Date() })
     .where(eq(usuarios.id, usuarioId));
 }
 

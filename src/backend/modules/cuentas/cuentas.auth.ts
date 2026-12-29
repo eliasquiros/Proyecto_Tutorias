@@ -20,7 +20,6 @@ export const auth = betterAuth({
     additionalFields: {
       apellidos: { type: "string", required: false, input: false },
       username: { type: "string", required: false, input: false },
-      telefono: { type: "string", required: false, input: false },
     },
   },
   // La sesión dura 7 días desde que se entra, sin renovarse

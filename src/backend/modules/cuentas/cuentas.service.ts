@@ -11,9 +11,9 @@ import {
   normalizarCorreo,
   obtenerDestinoSeguro,
   tieneLargoDeContrasena,
-  validarDatosDeContacto,
+  validarNombreCompleto,
   validarDatosDeRegistro,
-  type DatosDeContacto,
+  type NombreCompleto,
   type DatosDeRegistro,
 } from "./cuentas.validacion";
 
@@ -148,14 +148,13 @@ export async function exigirUsuario(solicitud: Request) {
   const sesion = await auth.api.getSession({ headers: solicitud.headers });
   if (!sesion) throw redirect(`/entrar?volverA=${obtenerPaginaActual(solicitud)}`);
 
-  const { id, name, email, apellidos, username, telefono } = sesion.user;
+  const { id, name, email, apellidos, username } = sesion.user;
   return {
     id: Number(id),
     nombre: name,
     apellidos: apellidos ?? "",
     username: username ?? "",
     correo: email,
-    telefono: telefono ?? "",
   };
 }
 
@@ -304,9 +303,9 @@ function generarCodigoDeInvitacion() {
   return String(numeroAlAzar % 1_000_000).padStart(6, "0");
 }
 
-export async function editarDatos(usuarioId: number, datosRecibidos: DatosDeContacto) {
-  const { datos, error } = validarDatosDeContacto(datosRecibidos);
+export async function editarDatos(usuarioId: number, datosRecibidos: NombreCompleto) {
+  const { datos, error } = validarNombreCompleto(datosRecibidos);
   if (!datos) return { error };
-  await repositorio.guardarDatosDeContacto(usuarioId, datos);
+  await repositorio.guardarNombreCompleto(usuarioId, datos);
   return {};
 }

@@ -1,14 +1,14 @@
 import { data, Form, useNavigation } from "react-router";
 import { registrarse } from "~/backend/modules/cuentas/cuentas.service";
 import type { Route } from "./+types/registro";
-import { CamposDeContacto, leerDatosDeContacto } from "./campos-de-contacto";
+import { CamposDeNombre, leerNombreCompleto } from "./campos-de-nombre";
 
 export async function action({ request }: Route.ActionArgs) {
   const formulario = await request.formData();
   const { error } = await registrarse(
     request,
     {
-      ...leerDatosDeContacto(formulario),
+      ...leerNombreCompleto(formulario),
       correo: String(formulario.get("correo") ?? ""),
       username: String(formulario.get("username") ?? ""),
       contrasena: String(formulario.get("contrasena") ?? ""),
@@ -42,11 +42,11 @@ export default function Registro({ actionData }: Route.ComponentProps) {
       {/* Se oculta en lugar de quitarse, para poder enviar otro correo sin escribir todo de nuevo */}
       <div hidden={registroEnviado}>
         <p className="mt-2">
-          Tu nombre y teléfono sirven para que el tutor o el equipo te contacten sobre tus sesiones. Con el correo o el
-          nombre de usuario y la contraseña vas a poder entrar. La fecha de nacimiento sirve para confirmar tu edad.
+          Tu nombre sirve para que el tutor sepa quién sos, y el correo, para avisarte sobre tus sesiones. Con el correo
+          o el nombre de usuario y la contraseña vas a poder entrar. La fecha de nacimiento sirve para confirmar tu edad.
         </p>
         <Form id="formularioDeRegistro" method="post" className="mt-4 grid gap-2">
-          <CamposDeContacto nombre="" apellidos="" telefono="" />
+          <CamposDeNombre nombre="" apellidos="" />
           <label htmlFor="fechaNacimiento">Fecha de nacimiento</label>
           <input
             id="fechaNacimiento"

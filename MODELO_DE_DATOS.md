@@ -61,7 +61,7 @@ Todas tienen un identificador y su fecha de creación. La flecha **→** indica 
 | Tabla | Qué guarda |
 |---|---|
 | `roles` | Nombre: `usuario` o `administrador` |
-| `usuarios` | Número de 9 dígitos al azar que lo identifica, → rol, nombre, apellidos, correo (único), username (único), fecha de nacimiento, teléfono, cuándo aceptó las condiciones, código de invitación (único, 6 dígitos), → usuario que lo invitó (opcional), cuándo y por qué se suspendió |
+| `usuarios` | Número de 9 dígitos al azar que lo identifica, → rol, nombre, apellidos, correo (único), username (único), fecha de nacimiento, cuándo aceptó las condiciones, código de invitación (único, 6 dígitos), → usuario que lo invitó (opcional), cuándo y por qué se suspendió |
 | `credenciales` | → usuario, proveedor (contraseña o Google), hash de la contraseña |
 | `accesos` | → usuario, token, vencimiento. Es la sesión de la cuenta; se llama así para no confundirla con la tutoría |
 | `verificaciones` | Hash del enlace enviado, vencimiento y los datos de quien lo pidió: el correo o, en un registro sin confirmar, el formulario con el hash de la contraseña. Se borra al usarse o después de vencer |
@@ -70,7 +70,7 @@ Todas tienen un identificador y su fecha de creación. La flecha **→** indica 
 
 | Tabla | Qué guarda |
 |---|---|
-| `tutores` | → usuario, presentación, foto, modalidad, teléfono de SINPE y su titular |
+| `tutores` | → usuario, presentación, foto, modalidad, teléfono de contacto, teléfono de SINPE y su titular |
 | `cursos` | Nombre, precio individual, precio por persona con 4 y con 3, activo |
 | `tutores_cursos` | → tutor, → curso, nota, prueba de la nota, estado, motivo de rechazo, → quién la revisó y cuándo |
 | `horarios` | → tutor, inicio, fin, modalidad, acepta grupo |

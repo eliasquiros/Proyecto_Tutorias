@@ -1,6 +1,6 @@
 /**
  * Describe un error sin los datos que lo causaron.
- * Una consulta fallida trae en su mensaje los valores usados (tokens de sesión, teléfonos), y Better Auth
+ * Una consulta fallida trae en su mensaje los valores usados (tokens de sesión, correos), y Better Auth
  * la envuelve en otro error. Por eso se usa solo la causa más profunda.
  */
 export function describirErrorSinDatos(error: Error) {

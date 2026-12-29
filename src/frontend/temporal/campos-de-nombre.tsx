@@ -1,14 +1,13 @@
-type Props = { nombre: string; apellidos: string; telefono: string };
+type Props = { nombre: string; apellidos: string };
 
-export function leerDatosDeContacto(formulario: FormData) {
+export function leerNombreCompleto(formulario: FormData) {
   return {
     nombre: String(formulario.get("nombre") ?? ""),
     apellidos: String(formulario.get("apellidos") ?? ""),
-    telefono: String(formulario.get("telefono") ?? ""),
   };
 }
 
-export function CamposDeContacto({ nombre, apellidos, telefono }: Props) {
+export function CamposDeNombre({ nombre, apellidos }: Props) {
   return (
     <>
       <label htmlFor="nombre">Nombre</label>
@@ -19,16 +18,6 @@ export function CamposDeContacto({ nombre, apellidos, telefono }: Props) {
         name="apellidos"
         defaultValue={apellidos}
         autoComplete="family-name"
-        required
-        className="border p-2"
-      />
-      <label htmlFor="telefono">Teléfono</label>
-      <input
-        id="telefono"
-        name="telefono"
-        type="tel"
-        defaultValue={telefono}
-        autoComplete="tel"
         required
         className="border p-2"
       />

@@ -20,7 +20,6 @@ export const usuarios = pgTable("usuarios", {
   apellidos: text("apellidos"),
   username: text("username"),
   fechaNacimiento: date("fecha_nacimiento"),
-  telefono: text("telefono"),
   condicionesAceptadasEn: fecha("condiciones_aceptadas_en"),
   codigoInvitacion: text("codigo_invitacion"),
   invitadoPor: integer("invitado_por"),

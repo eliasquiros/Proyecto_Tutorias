@@ -25,7 +25,6 @@ create table usuarios (
   apellidos text,
   username text unique check (username ~ '^[a-z0-9._]{3,20}$'),
   fecha_nacimiento date,
-  telefono text,
   condiciones_aceptadas_en timestamptz,
   codigo_invitacion text unique check (codigo_invitacion ~ '^[0-9]{6}$'),
   invitado_por integer references usuarios check (invitado_por <> id),
@@ -35,7 +34,7 @@ create table usuarios (
   actualizado_en timestamptz not null default now(),
   constraint usuarios_registro_completo check (
     condiciones_aceptadas_en is null
-    or (nombre <> '' and num_nulls(apellidos, username, fecha_nacimiento, telefono, codigo_invitacion) = 0)
+    or (nombre <> '' and num_nulls(apellidos, username, fecha_nacimiento, codigo_invitacion) = 0)
   ),
   constraint usuarios_suspension_con_motivo check (suspendido_en is null or motivo_suspension is not null)
 );
@@ -96,6 +95,7 @@ create table tutores (
   presentacion text not null,
   foto text,
   modalidad text not null check (modalidad in ('presencial', 'virtual', 'ambas')),
+  telefono text not null, -- para que el equipo lo contacte
   telefono_sinpe text not null,
   titular_sinpe text not null,
   creado_en timestamptz not null default now()

@@ -10,7 +10,6 @@ import {
 const registroValido = {
   nombre: "Ana",
   apellidos: "Mora Solís",
-  telefono: "88887777",
   correo: "ana@gmail.com",
   username: "ana.mora",
   contrasena: "una clave larga",
@@ -36,13 +35,11 @@ test("después de entrar se vuelve a la página pedida, con sus parámetros", ()
   assert.equal(obtenerDestinoSeguro("/reservar?curso=1&tutor=2"), "/reservar?curso=1&tutor=2");
 });
 
-test("un mismo teléfono o nombre de usuario se guarda igual aunque se escriba distinto", () => {
+test("un nombre de usuario se guarda igual aunque se escriba con mayúsculas o espacios", () => {
   const { datos } = validarDatosDeRegistro({
     ...registroValido,
-    telefono: "+506 8888-7777",
     username: " Ana.Mora ",
   });
-  assert.equal(datos?.telefono, "88887777");
   assert.equal(datos?.username, "ana.mora");
 });
 

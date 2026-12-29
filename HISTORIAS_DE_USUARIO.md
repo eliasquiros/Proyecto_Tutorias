@@ -75,7 +75,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-07. Completar mis datos y aceptar las condiciones
 **Esencial** · Como usuario nuevo, quiero completar solo los datos necesarios, para empezar sin llenar formularios largos.
-- Primero completo el registro: nombre, apellidos, teléfono, fecha de nacimiento, correo, nombre de usuario y contraseña. Se explica para qué se usan.
+- Primero completo el registro: nombre, apellidos, fecha de nacimiento, correo, nombre de usuario y contraseña. Se explica para qué se usan.
 - Al final confirmo mi correo con un enlace y mi contraseña. Hasta entonces la cuenta no se crea, y puedo pedir que me lo envíen otra vez.
 - Si el correo ya tiene cuenta, la pantalla no lo dice: se avisa a su dueño por correo.
 - A quien entra con Google no se le pide contraseña.
@@ -86,8 +86,8 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - Al terminar, vuelvo a lo que estaba haciendo, por ejemplo una reserva.
 
 ### HU-08. Editar mis datos
-**Importante** · Como usuario, quiero corregir mi nombre, apellidos o teléfono, para que el tutor o el equipo puedan contactarme.
-- Puedo cambiar nombre, apellidos y teléfono.
+**Importante** · Como usuario, quiero corregir mi nombre o apellidos, para que el tutor y el equipo me identifiquen bien.
+- Puedo cambiar nombre y apellidos.
 - Se me confirma que el cambio se guardó.
 - *Mientras tanto:* se pide el cambio por el medio de contacto.
 
@@ -202,7 +202,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 ### HU-24. Seguir el avance del grupo
 **Esencial** · Como integrante, quiero ver cuántas personas han pagado, para saber si la sesión se hará.
 - Veo cuántas se unieron, cuántas tienen el pago aprobado, cuántas faltan para llegar a 4 y la fecha límite.
-- No se muestran los comprobantes ni los teléfonos de los demás.
+- No se muestran los comprobantes ni los correos de los demás.
 - Quien no paga a tiempo pierde su cupo, que vuelve a abrirse mientras el grupo siga vigente.
 
 ### HU-25. Saber qué pasa si el grupo no se completa
@@ -319,7 +319,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 ### HU-38. Postularme como tutor
 **Importante** · Como estudiante con buen dominio de un curso, quiero postularme, para generar ingresos.
 - Veo los requisitos antes de empezar (P4).
-- Indico cursos, nota obtenida, prueba de la nota y una presentación.
+- Indico cursos, nota obtenida, prueba de la nota, una presentación y un teléfono para que el equipo me contacte.
 - La prueba de la nota solo la ven los administradores.
 - *Mientras tanto:* el equipo recluta a los primeros tutores directamente.
 

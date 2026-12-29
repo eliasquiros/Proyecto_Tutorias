@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export type DatosDeContacto = { nombre: string; apellidos: string; telefono: string };
-export type DatosDeRegistro = DatosDeContacto & {
+export type NombreCompleto = { nombre: string; apellidos: string };
+export type DatosDeRegistro = NombreCompleto & {
   correo: string;
   username: string;
   contrasena: string;
@@ -29,21 +29,19 @@ export function normalizarCorreo(correo: string) {
   return z.email().max(254).safeParse(correo.trim().toLowerCase()).data ?? null;
 }
 
-export function validarDatosDeContacto(datosRecibidos: DatosDeContacto) {
-  const datos: DatosDeContacto = {
+export function validarNombreCompleto(datosRecibidos: NombreCompleto) {
+  const datos: NombreCompleto = {
     nombre: limpiarEspacios(datosRecibidos.nombre),
     apellidos: limpiarEspacios(datosRecibidos.apellidos),
-    telefono: datosRecibidos.telefono.replace(/[\s-]/g, "").replace(/^\+?506(?=\d{8}$)/, ""),
   };
   if (!tieneLargoDeNombre(datos.nombre)) return { error: "Escribí tu nombre, de 2 a 80 caracteres." };
   if (!tieneLargoDeNombre(datos.apellidos)) return { error: "Escribí tus apellidos, de 2 a 80 caracteres." };
-  if (!/^[2-8]\d{7}$/.test(datos.telefono)) return { error: "Escribí un teléfono de Costa Rica de 8 dígitos." };
   return { datos };
 }
 
 export function validarDatosDeRegistro(datosRecibidos: DatosDeRegistro) {
-  const { datos: contacto, error } = validarDatosDeContacto(datosRecibidos);
-  if (!contacto) return { error };
+  const { datos: nombreCompleto, error } = validarNombreCompleto(datosRecibidos);
+  if (!nombreCompleto) return { error };
 
   const correo = normalizarCorreo(datosRecibidos.correo);
   if (!correo) return { error: ERROR_DE_CORREO };
@@ -57,7 +55,7 @@ export function validarDatosDeRegistro(datosRecibidos: DatosDeRegistro) {
   if (!esFechaDeNacimientoPosible(fechaNacimiento)) return { error: "Revisá tu fecha de nacimiento." };
 
   const codigoDeInvitacion = datosRecibidos.codigoDeInvitacion.trim();
-  return { datos: { ...contacto, correo, username, contrasena, fechaNacimiento, codigoDeInvitacion } };
+  return { datos: { ...nombreCompleto, correo, username, contrasena, fechaNacimiento, codigoDeInvitacion } };
 }
 
 export function tieneLargoDeContrasena(contrasena: string) {
