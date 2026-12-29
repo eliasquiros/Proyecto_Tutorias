@@ -5,11 +5,6 @@ import { bigint, boolean, date, integer, pgTable, text, timestamp } from "drizzl
 
 const fecha = (nombreColumna: string) => timestamp(nombreColumna, { withTimezone: true });
 
-const fechasDeRegistro = {
-  createdAt: fecha("creado_en").notNull().defaultNow(),
-  updatedAt: fecha("actualizado_en").notNull().defaultNow(),
-};
-
 const idConsecutivo = () => bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity();
 
 export const usuarios = pgTable("usuarios", {
@@ -23,7 +18,6 @@ export const usuarios = pgTable("usuarios", {
   condicionesAceptadasEn: fecha("condiciones_aceptadas_en"),
   codigoInvitacion: text("codigo_invitacion"),
   invitadoPor: integer("invitado_por"),
-  ...fechasDeRegistro,
 });
 
 export const credenciales = pgTable("credenciales", {
@@ -32,7 +26,6 @@ export const credenciales = pgTable("credenciales", {
   providerId: text("proveedor").notNull(),
   accountId: text("cuenta_en_proveedor").notNull(),
   password: text("hash_contrasena"),
-  ...fechasDeRegistro,
 });
 
 export const accesos = pgTable("accesos", {
@@ -40,13 +33,24 @@ export const accesos = pgTable("accesos", {
   userId: integer("usuario_id").notNull(),
   token: text("token").notNull(),
   expiresAt: fecha("vence_en").notNull(),
-  ...fechasDeRegistro,
+  createdAt: fecha("creado_en").notNull().defaultNow(),
 });
 
-export const verificaciones = pgTable("verificaciones", {
-  id: idConsecutivo(),
-  identifier: text("hash_enlace").notNull(),
-  value: text("contenido").notNull(),
-  expiresAt: fecha("vence_en").notNull(),
-  ...fechasDeRegistro,
+export const registrosPendientes = pgTable("registros_pendientes", {
+  hashDelEnlace: text("hash_enlace").primaryKey(),
+  correo: text("correo").notNull(),
+  nombre: text("nombre").notNull(),
+  apellidos: text("apellidos").notNull(),
+  username: text("username").notNull(),
+  fechaNacimiento: date("fecha_nacimiento").notNull(),
+  hashDeContrasena: text("hash_contrasena").notNull(),
+  invitadoPor: integer("invitado_por"),
+  condicionesAceptadasEn: fecha("condiciones_aceptadas_en").notNull(),
+  venceEn: fecha("vence_en").notNull(),
+});
+
+export const recuperacionesDeContrasena = pgTable("recuperaciones_contrasena", {
+  hashDelEnlace: text("hash_enlace").primaryKey(),
+  usuarioId: integer("usuario_id").notNull(),
+  venceEn: fecha("vence_en").notNull(),
 });

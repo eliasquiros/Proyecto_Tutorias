@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { baseDeDatos } from "~/backend/db/conexion";
-import { accesos, credenciales, usuarios, verificaciones } from "~/backend/db/esquema";
+import { accesos, credenciales, usuarios } from "~/backend/db/esquema";
 
 export const PREFIJO_DE_COOKIES = "tutorias";
 
@@ -12,7 +12,7 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(baseDeDatos, {
     provider: "pg",
-    schema: { user: usuarios, session: accesos, account: credenciales, verification: verificaciones },
+    schema: { user: usuarios, session: accesos, account: credenciales },
   }),
   // Las cuentas solo las crea confirmarRegistro, en cuentas.service.ts
   emailAndPassword: { enabled: true, disableSignUp: true },
@@ -24,17 +24,17 @@ export const auth = betterAuth({
   },
   // La sesión dura 7 días desde que se entra, sin renovarse
   session: { disableSessionRefresh: true },
-  // No se guarda desde qué dirección ni con qué navegador entra cada persona
+  // No se guarda desde qué dirección ni con qué navegador entra cada persona, ni cuándo cambió su acceso
   databaseHooks: {
     session: {
-      create: { before: async () => ({ data: { ipAddress: undefined, userAgent: undefined } }) },
+      create: { before: async () => ({ data: { ipAddress: undefined, userAgent: undefined, updatedAt: undefined } }) },
     },
   },
   advanced: {
     cookiePrefix: PREFIJO_DE_COOKIES,
     database: {
       generateId: "serial", // Los id los asigna la base de datos
-      validateSchema: false, // Faltan a propósito columnas que no usamos: IP, navegador y tokens de Google
+      validateSchema: false, // Faltan a propósito columnas que no usamos: IP, navegador, fechas y tokens de Google
     },
   },
   // Solo el mensaje: los demás argumentos pueden traer datos personales

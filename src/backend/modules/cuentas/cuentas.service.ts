@@ -53,12 +53,13 @@ export async function pedirCambioDeContrasena(solicitud: Request, correo: string
 
   async function enviarEnlaceSiCorresponde(destinatario: string) {
     if (await superaLimite(solicitud, env.LIMITE_ENLACES_POR_CORREO, destinatario)) return;
-    if (!(await repositorio.existeCuentaConCorreo(destinatario))) return;
+    const usuarioId = await repositorio.buscarIdPorCorreo(destinatario);
+    if (!usuarioId) return;
 
     const token = generarToken();
-    await repositorio.guardarEnlace(
-      calcularHashDelEnlace("contrasena", token),
-      destinatario,
+    await repositorio.guardarRecuperacionDeContrasena(
+      calcularHashDelEnlace(token),
+      usuarioId,
       new Date(Date.now() + MINUTOS_PARA_CAMBIAR_CONTRASENA * 60 * 1000),
     );
     const enlace = construirEnlace("/recuperar-contrasena/nueva", token, obtenerDestinoSeguro(volverA));
@@ -81,17 +82,16 @@ export async function cambiarContrasena(
   contrasenaNueva: string,
 ): Promise<{ cookies?: Headers; error?: string }> {
   if (!tieneLargoDeContrasena(contrasenaNueva)) return { error: ERROR_DE_CONTRASENA };
-  const hashDelEnlace = calcularHashDelEnlace("contrasena", token);
+  const hashDelEnlace = calcularHashDelEnlace(token);
   if (await superaLimite(solicitud, env.LIMITE_ENTRADAS_POR_CUENTA, hashDelEnlace)) {
     return { error: ERROR_DE_INTENTOS };
   }
 
   async function cambiarSiElEnlaceSirve() {
-    const enlace = await repositorio.buscarEnlaceVigente(hashDelEnlace);
-    if (!enlace) return null;
-    const correo = enlace.contenido;
-    await repositorio.cambiarContrasena(correo, await (await auth.$context).password.hash(contrasenaNueva));
-    return iniciarSesion(solicitud, correo, contrasenaNueva);
+    const usuario = await repositorio.buscarUsuarioPorRecuperacion(hashDelEnlace);
+    if (!usuario) return null;
+    await repositorio.cambiarContrasena(usuario, await (await auth.$context).password.hash(contrasenaNueva));
+    return iniciarSesion(solicitud, usuario.correo, contrasenaNueva);
   }
   const cookies = await conDuracionMinima(cambiarSiElEnlaceSirve());
   return cookies ? { cookies } : { error: ERROR_DE_ENLACE };
@@ -195,19 +195,20 @@ async function iniciarRegistro(
     : null;
   if (invitadoPor === undefined) return { error: ERROR_DE_INVITACION };
 
-  if (await repositorio.existeCuentaConCorreo(datos.correo)) {
+  if (await repositorio.buscarIdPorCorreo(datos.correo)) {
     waitUntil(enviarAvisoDeCuentaExistente(datos.correo));
     return {};
   }
 
   const token = generarToken();
-  const hashDeContrasena = await (await auth.$context).password.hash(contrasena);
-  const registro: repositorio.RegistroPendiente = { ...datos, invitadoPor, hashDeContrasena };
-  await repositorio.guardarEnlace(
-    calcularHashDelEnlace("registro", token),
-    JSON.stringify(registro),
-    new Date(Date.now() + HORAS_PARA_CONFIRMAR_REGISTRO * 60 * 60 * 1000),
-  );
+  await repositorio.guardarRegistroPendiente({
+    ...datos,
+    hashDelEnlace: calcularHashDelEnlace(token),
+    hashDeContrasena: await (await auth.$context).password.hash(contrasena),
+    invitadoPor,
+    condicionesAceptadasEn: new Date(),
+    venceEn: new Date(Date.now() + HORAS_PARA_CONFIRMAR_REGISTRO * 60 * 60 * 1000),
+  });
   waitUntil(enviarEnlaceDeConfirmacion(datos.correo, token, volverA));
   return {};
 }
@@ -236,7 +237,7 @@ function enviarAvisoDeCuentaExistente(destinatario: string) {
  * su dueño activaría una cuenta cuya contraseña conoce otra persona.
  */
 export async function confirmarRegistro(solicitud: Request, token: string, contrasena: string) {
-  const hashDelEnlace = calcularHashDelEnlace("registro", token);
+  const hashDelEnlace = calcularHashDelEnlace(token);
   if (await superaLimite(solicitud, env.LIMITE_ENTRADAS_POR_CUENTA, hashDelEnlace)) {
     return { error: ERROR_DE_INTENTOS };
   }
@@ -248,21 +249,18 @@ async function crearCuentaConfirmada(
   hashDelEnlace: string,
   contrasena: string,
 ): Promise<{ cookies?: Headers; error?: string }> {
-  const enlace = await repositorio.buscarEnlaceVigente(hashDelEnlace);
-  if (!enlace) return { error: ERROR_DE_ENLACE };
+  const registro = await repositorio.buscarRegistroPendiente(hashDelEnlace);
+  if (!registro) return { error: ERROR_DE_ENLACE };
 
-  const registro: repositorio.RegistroPendiente = JSON.parse(enlace.contenido);
   const { password } = await auth.$context;
   if (!(await password.verify({ hash: registro.hashDeContrasena, password: contrasena }))) {
     return { error: "Esa no es la contraseña que elegiste al registrarte." };
   }
 
-  const crear = (datos: repositorio.RegistroPendiente) =>
-    repositorio.crearCuenta(hashDelEnlace, datos, generarCodigoDeInvitacion(), enlace.creadoEn);
-  let restriccion = await crear(registro);
+  let restriccion = await repositorio.crearCuenta(registro, generarCodigoDeInvitacion());
   // El código de invitación se agotó mientras confirmaba: se crea la cuenta sin él
   if (restriccion === "usuarios_limite_de_invitaciones") {
-    restriccion = await crear({ ...registro, invitadoPor: null });
+    restriccion = await repositorio.crearCuenta({ ...registro, invitadoPor: null }, generarCodigoDeInvitacion());
   }
 
   switch (restriccion) {
@@ -294,8 +292,8 @@ function construirEnlace(pagina: string, token: string, volverA: string) {
 }
 
 /** Se guarda solo el hash: quien lea la base de datos no puede usar los enlaces. */
-function calcularHashDelEnlace(tipo: "registro" | "contrasena", token: string) {
-  return `${tipo}:${createHash("sha256").update(token).digest("base64url")}`;
+function calcularHashDelEnlace(token: string) {
+  return createHash("sha256").update(token).digest("base64url");
 }
 
 function generarCodigoDeInvitacion() {

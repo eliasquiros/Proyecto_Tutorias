@@ -1,18 +1,12 @@
-import { and, count, eq, gt, inArray, like, lt, sql } from "drizzle-orm";
+import { and, count, eq, gt, lt, sql } from "drizzle-orm";
 import { baseDeDatos } from "~/backend/db/conexion";
-import { accesos, usuarios, verificaciones } from "~/backend/db/esquema";
+import { accesos, recuperacionesDeContrasena, registrosPendientes, usuarios } from "~/backend/db/esquema";
 import type { NombreCompleto } from "./cuentas.validacion";
 
 const USOS_POR_CODIGO_DE_INVITACION = 2;
 
 /** Datos de alguien que se registró y todavía no confirma su correo. */
-export type RegistroPendiente = NombreCompleto & {
-  correo: string;
-  username: string;
-  fechaNacimiento: string;
-  invitadoPor: number | null;
-  hashDeContrasena: string;
-};
+export type RegistroPendiente = typeof registrosPendientes.$inferSelect;
 
 export async function guardarNombreCompleto(
   usuarioId: number,
@@ -20,26 +14,54 @@ export async function guardarNombreCompleto(
 ) {
   await baseDeDatos
     .update(usuarios)
-    .set({ name: nombre, apellidos, updatedAt: new Date() })
+    .set({ name: nombre, apellidos })
     .where(eq(usuarios.id, usuarioId));
 }
 
-/** Aprovecha para borrar lo vencido, y así no conservar datos de quien nunca usó su enlace. */
-export async function guardarEnlace(hashDelEnlace: string, contenido: string, venceEn: Date) {
+/** Se ejecuta al guardar otro enlace, para no conservar datos de quien nunca usó el suyo. */
+function borrarEnlacesVencidos() {
+  const ahora = new Date();
+  return [
+    baseDeDatos.delete(registrosPendientes).where(lt(registrosPendientes.venceEn, ahora)),
+    baseDeDatos.delete(recuperacionesDeContrasena).where(lt(recuperacionesDeContrasena.venceEn, ahora)),
+  ] as const;
+}
+
+export async function guardarRegistroPendiente(registro: RegistroPendiente) {
   await baseDeDatos.batch([
-    baseDeDatos.delete(verificaciones).where(lt(verificaciones.expiresAt, new Date())),
-    baseDeDatos
-      .insert(verificaciones)
-      .values({ identifier: hashDelEnlace, value: contenido, expiresAt: venceEn }),
+    ...borrarEnlacesVencidos(),
+    baseDeDatos.insert(registrosPendientes).values(registro),
   ]);
 }
 
-export async function buscarEnlaceVigente(hashDelEnlace: string) {
-  const [enlace] = await baseDeDatos
-    .select({ contenido: verificaciones.value, creadoEn: verificaciones.createdAt })
-    .from(verificaciones)
-    .where(and(eq(verificaciones.identifier, hashDelEnlace), gt(verificaciones.expiresAt, new Date())));
-  return enlace;
+export async function buscarRegistroPendiente(hashDelEnlace: string) {
+  const [registro] = await baseDeDatos
+    .select()
+    .from(registrosPendientes)
+    .where(and(eq(registrosPendientes.hashDelEnlace, hashDelEnlace), gt(registrosPendientes.venceEn, new Date())));
+  return registro;
+}
+
+export async function guardarRecuperacionDeContrasena(hashDelEnlace: string, usuarioId: number, venceEn: Date) {
+  await baseDeDatos.batch([
+    ...borrarEnlacesVencidos(),
+    baseDeDatos.insert(recuperacionesDeContrasena).values({ hashDelEnlace, usuarioId, venceEn }),
+  ]);
+}
+
+/** Devuelve a quién pertenece un enlace vigente para crear una contraseña nueva. */
+export async function buscarUsuarioPorRecuperacion(hashDelEnlace: string) {
+  const [usuario] = await baseDeDatos
+    .select({ id: usuarios.id, correo: usuarios.email })
+    .from(recuperacionesDeContrasena)
+    .innerJoin(usuarios, eq(usuarios.id, recuperacionesDeContrasena.usuarioId))
+    .where(
+      and(
+        eq(recuperacionesDeContrasena.hashDelEnlace, hashDelEnlace),
+        gt(recuperacionesDeContrasena.venceEn, new Date()),
+      ),
+    );
+  return usuario;
 }
 
 /** Consulta que crea o reemplaza la contraseña. Better Auth la busca con estos valores de proveedor y cuenta. */
@@ -48,25 +70,16 @@ function guardarContrasena(correo: string, hashDeContrasena: string) {
     insert into credenciales (usuario_id, proveedor, cuenta_en_proveedor, hash_contrasena)
     select id, 'credential', id::text, ${hashDeContrasena} from usuarios where correo = ${correo}
     on conflict (proveedor, cuenta_en_proveedor)
-      do update set hash_contrasena = excluded.hash_contrasena, actualizado_en = now()
+      do update set hash_contrasena = excluded.hash_contrasena
   `);
 }
 
 /** Cierra además todas las sesiones y anula los otros enlaces pedidos, por si alguien más tenía acceso. */
-export async function cambiarContrasena(correo: string, hashDeContrasena: string) {
+export async function cambiarContrasena(usuario: { id: number; correo: string }, hashDeContrasena: string) {
   await baseDeDatos.batch([
-    guardarContrasena(correo, hashDeContrasena),
-    baseDeDatos
-      .delete(accesos)
-      .where(
-        inArray(
-          accesos.userId,
-          baseDeDatos.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.email, correo)),
-        ),
-      ),
-    baseDeDatos
-      .delete(verificaciones)
-      .where(and(like(verificaciones.identifier, "contrasena:%"), eq(verificaciones.value, correo))),
+    guardarContrasena(usuario.correo, hashDeContrasena),
+    baseDeDatos.delete(accesos).where(eq(accesos.userId, usuario.id)),
+    baseDeDatos.delete(recuperacionesDeContrasena).where(eq(recuperacionesDeContrasena.usuarioId, usuario.id)),
   ]);
 }
 
@@ -74,24 +87,22 @@ export async function cambiarContrasena(correo: string, hashDeContrasena: string
  * Crea la cuenta con su contraseña y gasta el enlace: se guarda todo o nada.
  * Si la base lo rechaza, devuelve el nombre de la restricción incumplida.
  */
-export async function crearCuenta(
-  hashDelEnlace: string,
-  { correo, nombre, hashDeContrasena, ...datos }: RegistroPendiente,
-  codigoInvitacion: string,
-  condicionesAceptadasEn: Date,
-) {
+export async function crearCuenta(registro: RegistroPendiente, codigoInvitacion: string) {
   try {
     await baseDeDatos.batch([
       baseDeDatos.insert(usuarios).values({
-        ...datos,
-        name: nombre,
-        email: correo,
+        name: registro.nombre,
+        apellidos: registro.apellidos,
+        username: registro.username,
+        email: registro.correo,
         emailVerified: true,
+        fechaNacimiento: registro.fechaNacimiento,
+        condicionesAceptadasEn: registro.condicionesAceptadasEn,
+        invitadoPor: registro.invitadoPor,
         codigoInvitacion,
-        condicionesAceptadasEn,
       }),
-      guardarContrasena(correo, hashDeContrasena),
-      baseDeDatos.delete(verificaciones).where(eq(verificaciones.identifier, hashDelEnlace)),
+      guardarContrasena(registro.correo, registro.hashDeContrasena),
+      baseDeDatos.delete(registrosPendientes).where(eq(registrosPendientes.hashDelEnlace, registro.hashDelEnlace)),
     ]);
     return null;
   } catch (error) {
@@ -106,8 +117,9 @@ function obtenerRestriccionIncumplida(error: unknown) {
   return constraint ?? cause?.constraint;
 }
 
-export async function existeCuentaConCorreo(correo: string) {
-  return (await baseDeDatos.$count(usuarios, eq(usuarios.email, correo))) > 0;
+export async function buscarIdPorCorreo(correo: string) {
+  const [usuario] = await baseDeDatos.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.email, correo));
+  return usuario?.id;
 }
 
 export async function buscarCorreoPorUsername(username: string) {

@@ -28,17 +28,23 @@ create table usuarios (
   condiciones_aceptadas_en timestamptz,
   codigo_invitacion text unique check (codigo_invitacion ~ '^[0-9]{6}$'),
   invitado_por integer references usuarios check (invitado_por <> id),
-  suspendido_en timestamptz,
-  motivo_suspension text,
-  creado_en timestamptz not null default now(),
-  actualizado_en timestamptz not null default now(),
   constraint usuarios_registro_completo check (
     condiciones_aceptadas_en is null
     or (nombre <> '' and num_nulls(apellidos, username, fecha_nacimiento, codigo_invitacion) = 0)
-  ),
-  constraint usuarios_suspension_con_motivo check (suspendido_en is null or motivo_suspension is not null)
+  )
 );
 create index on usuarios (invitado_por);
+
+create table suspensiones (
+  id bigint generated always as identity primary key,
+  usuario_id integer not null references usuarios on delete cascade,
+  motivo text not null,
+  suspendido_por integer not null references usuarios,
+  suspendido_en timestamptz not null default now(),
+  levantada_en timestamptz check (levantada_en >= suspendido_en),
+  check (suspendido_por <> usuario_id)
+);
+create unique index suspensiones_una_vigente_por_usuario on suspensiones (usuario_id) where levantada_en is null;
 
 -- Un código de invitación sirve para 2 personas, aunque se use a la vez
 create function limitar_invitaciones() returns trigger language plpgsql as $$
@@ -60,8 +66,6 @@ create table credenciales (
   proveedor text not null,
   cuenta_en_proveedor text not null,
   hash_contrasena text,
-  creado_en timestamptz not null default now(),
-  actualizado_en timestamptz not null default now(),
   unique (proveedor, cuenta_en_proveedor),
   check (proveedor <> 'credential' or hash_contrasena is not null)
 );
@@ -72,22 +76,42 @@ create table accesos (
   usuario_id integer not null references usuarios on delete cascade,
   token text not null unique,
   vence_en timestamptz not null,
-  creado_en timestamptz not null default now(),
-  actualizado_en timestamptz not null default now()
+  creado_en timestamptz not null default now() -- lo exige Better Auth
 );
 create index on accesos (usuario_id);
 
-create table verificaciones (
-  id bigint generated always as identity primary key,
-  hash_enlace text not null,
-  contenido text not null,
-  vence_en timestamptz not null,
-  creado_en timestamptz not null default now(),
-  actualizado_en timestamptz not null default now()
+-- Quien llenó el registro y todavía no confirma su correo. Se borra al confirmar o después de vencer
+create table registros_pendientes (
+  hash_enlace text primary key,
+  correo text not null,
+  nombre text not null,
+  apellidos text not null,
+  username text not null,
+  fecha_nacimiento date not null,
+  hash_contrasena text not null,
+  invitado_por integer references usuarios on delete set null,
+  condiciones_aceptadas_en timestamptz not null,
+  vence_en timestamptz not null
 );
-create index on verificaciones (hash_enlace);
+
+-- Enlaces para crear una contraseña nueva. Se borran al usarse o después de vencer
+create table recuperaciones_contrasena (
+  hash_enlace text primary key,
+  usuario_id integer not null references usuarios on delete cascade,
+  vence_en timestamptz not null
+);
+create index on recuperaciones_contrasena (usuario_id);
 
 -- ───────────── Oferta ─────────────
+
+-- A dónde se envía dinero. No se edita: si alguien cambia de cuenta, se agrega otra,
+-- y así una devolución conserva la cuenta a la que se envió
+create table cuentas_sinpe (
+  id integer generated always as identity primary key,
+  telefono text not null,
+  titular text not null,
+  unique (telefono, titular)
+);
 
 -- Un tutor es un usuario con datos adicionales
 create table tutores (
@@ -96,9 +120,7 @@ create table tutores (
   foto text,
   modalidad text not null check (modalidad in ('presencial', 'virtual', 'ambas')),
   telefono text not null, -- para que el equipo lo contacte
-  telefono_sinpe text not null,
-  titular_sinpe text not null,
-  creado_en timestamptz not null default now()
+  cuenta_sinpe_id integer not null references cuentas_sinpe
 );
 
 create table cursos (
@@ -107,15 +129,13 @@ create table cursos (
   precio_individual integer not null check (precio_individual > 0),
   precio_grupo_de_4 integer not null check (precio_grupo_de_4 > 0),
   precio_grupo_de_3 integer not null check (precio_grupo_de_3 >= precio_grupo_de_4),
-  activo boolean not null default true,
-  creado_en timestamptz not null default now()
+  activo boolean not null default true
 );
 insert into cursos (nombre, precio_individual, precio_grupo_de_4, precio_grupo_de_3) values
   ('Cálculo Diferencial e Integral', 8000, 3000, 4000),
   ('Física I', 8000, 3000, 4000);
 
 create table tutores_cursos (
-  id uuid primary key default gen_random_uuid(),
   tutor_id integer not null references tutores,
   curso_id smallint not null references cursos,
   nota numeric(5, 2) not null check (nota between 0 and 100),
@@ -124,8 +144,7 @@ create table tutores_cursos (
   motivo_rechazo text,
   revisado_por integer references usuarios check (revisado_por <> tutor_id),
   revisado_en timestamptz,
-  creado_en timestamptz not null default now(),
-  unique (tutor_id, curso_id),
+  primary key (tutor_id, curso_id),
   check (estado = 'en_revision' or num_nulls(revisado_por, revisado_en) = 0),
   check (estado <> 'rechazado' or motivo_rechazo is not null)
 );
@@ -137,58 +156,60 @@ create table horarios (
   fin timestamptz not null check (fin > inicio),
   modalidad text not null check (modalidad in ('presencial', 'virtual')),
   acepta_grupo boolean not null,
-  creado_en timestamptz not null default now(),
   constraint horarios_sin_choques exclude using gist (tutor_id with =, tstzrange(inicio, fin) with &&)
 );
 create index on horarios (inicio);
 
 -- ───────────── Reservas ─────────────
 
--- La tutoría. Individual o grupal, según el tipo
+-- La tutoría. Es grupal si tiene una fila en grupos; si no, es individual
 create table sesiones (
   id uuid primary key default gen_random_uuid(),
   horario_id uuid not null references horarios,
   curso_id smallint not null references cursos,
-  modalidad text not null check (modalidad in ('presencial', 'virtual')),
-  tipo text not null check (tipo in ('individual', 'grupal')),
+  precio_por_persona integer not null check (precio_por_persona > 0),
   estado text not null default 'pendiente'
-    check (estado in ('pendiente', 'confirmada', 'realizada', 'vencida', 'cancelada')),
-  codigo_grupo text unique,
-  fecha_limite_grupo timestamptz,
-  motivo_cancelacion text,
-  cancelada_por integer references usuarios, -- vacío si la canceló el sistema
-  cancelada_en timestamptz,
-  creado_en timestamptz not null default now(),
-  check (num_nulls(codigo_grupo, fecha_limite_grupo) = case tipo when 'grupal' then 0 else 2 end),
-  check (estado <> 'cancelada' or num_nulls(motivo_cancelacion, cancelada_en) = 0)
+    check (estado in ('pendiente', 'confirmada', 'realizada', 'vencida', 'cancelada'))
 );
 create unique index sesiones_una_activa_por_horario on sesiones (horario_id)
   where estado not in ('vencida', 'cancelada');
+
+create table grupos (
+  sesion_id uuid primary key references sesiones,
+  organizador_id integer not null references usuarios,
+  codigo text not null unique,
+  fecha_limite timestamptz not null
+);
+
+create table cancelaciones_sesion (
+  sesion_id uuid primary key references sesiones,
+  motivo text not null,
+  cancelada_por integer references usuarios, -- vacío si la canceló el sistema
+  cancelada_en timestamptz not null default now()
+);
 
 -- La reserva: une a cada estudiante con su sesión. En un grupo hay una fila por persona
 create table usuarios_sesiones (
   id uuid primary key default gen_random_uuid(),
   sesion_id uuid not null references sesiones,
   estudiante_id integer not null references usuarios,
-  es_organizador boolean not null default false,
   estado text not null default 'pendiente_de_pago' check (
     estado in ('pendiente_de_pago', 'pago_en_revision', 'pago_rechazado', 'pagada', 'vencida', 'cancelada')
   ),
-  precio integer not null check (precio > 0),
-  fecha_limite_pago timestamptz not null,
+  fecha_limite_pago timestamptz not null, -- en un grupo, cada quien se une en un momento distinto
   temas text,
   acepto_seguir_con_3 boolean,
   asistencia text check (asistencia in ('presente', 'ausente')),
-  creado_en timestamptz not null default now(),
   unique (sesion_id, estudiante_id)
 );
 create index on usuarios_sesiones (estudiante_id);
 
+-- Solo si se cancela una reserva. Si se cancela la sesión completa, el motivo está en cancelaciones_sesion
 create table cancelaciones_reserva (
   reserva_id uuid primary key references usuarios_sesiones,
   motivo text not null,
   cancelada_por integer references usuarios, -- vacío si la canceló el sistema
-  creado_en timestamptz not null default now()
+  cancelada_en timestamptz not null default now()
 );
 
 -- Una sesión individual admite 1 reserva vigente y una grupal, 4, aunque lleguen a la vez
@@ -196,7 +217,8 @@ create function limitar_cupos() returns trigger language plpgsql as $$
 declare
   cupos integer;
 begin
-  select case tipo when 'grupal' then 4 else 1 end into cupos from sesiones where id = new.sesion_id for update;
+  perform from sesiones where id = new.sesion_id for update;
+  cupos := case when exists (select from grupos where sesion_id = new.sesion_id) then 4 else 1 end;
   if (
     select count(*) from usuarios_sesiones
     where sesion_id = new.sesion_id and id <> new.id and estado not in ('vencida', 'cancelada')
@@ -215,8 +237,7 @@ create table materiales (
   sesion_id uuid not null references sesiones,
   tipo text not null check (tipo in ('llamada', 'material')),
   titulo text not null,
-  enlace text not null,
-  creado_en timestamptz not null default now()
+  enlace text not null
 );
 create index on materiales (sesion_id);
 create unique index materiales_una_llamada_por_sesion on materiales (sesion_id) where tipo = 'llamada';
@@ -234,7 +255,7 @@ create table pagos (
   motivo_rechazo text,
   revisado_por integer references usuarios,
   revisado_en timestamptz,
-  creado_en timestamptz not null default now(),
+  enviado_en timestamptz not null default now(), -- para saber si llegó a tiempo (HU-52)
   check (estado = 'en_revision' or num_nulls(revisado_por, revisado_en) = 0),
   check (estado <> 'aprobado' or monto_recibido is not null),
   check (estado <> 'rechazado' or motivo_rechazo is not null)
@@ -246,32 +267,28 @@ create table devoluciones (
   reserva_id uuid not null references usuarios_sesiones,
   monto integer not null check (monto > 0),
   motivo text not null,
-  estado text not null default 'esperando_datos' check (estado in ('esperando_datos', 'pendiente', 'realizada')),
-  telefono_sinpe text,
-  titular_sinpe text,
+  -- Vacías hasta que el estudiante indica dónde recibir el dinero
+  cuenta_sinpe_id integer references cuentas_sinpe,
   fecha_limite timestamptz,
+  -- Vacías hasta que se envía
   referencia text,
   realizada_por integer references usuarios,
   realizada_en timestamptz,
-  creado_en timestamptz not null default now(),
-  check (estado = 'esperando_datos' or num_nulls(telefono_sinpe, titular_sinpe, fecha_limite) = 0),
-  check (estado <> 'realizada' or num_nulls(referencia, realizada_por, realizada_en) = 0)
+  check (num_nulls(cuenta_sinpe_id, fecha_limite) in (0, 2)),
+  check (num_nulls(referencia, realizada_por, realizada_en) in (0, 3)),
+  check (realizada_en is null or cuenta_sinpe_id is not null)
 );
 create index on devoluciones (reserva_id);
 
+-- Las tres últimas columnas están vacías hasta que se paga
 create table pagos_a_tutores (
-  id uuid primary key default gen_random_uuid(),
-  sesion_id uuid not null unique references sesiones,
+  sesion_id uuid primary key references sesiones,
   monto_total integer not null check (monto_total > 0),
   comision integer not null check (comision between 0 and monto_total),
-  monto_tutor integer generated always as (monto_total - comision) stored,
-  pagable_desde timestamptz not null,
-  estado text not null default 'pendiente' check (estado in ('pendiente', 'pagado')),
   referencia text,
   pagado_por integer references usuarios,
   pagado_en timestamptz,
-  creado_en timestamptz not null default now(),
-  check (estado <> 'pagado' or num_nulls(referencia, pagado_por, pagado_en) = 0)
+  check (num_nulls(referencia, pagado_por, pagado_en) in (0, 3))
 );
 
 -- Vacía hasta definir los montos (P6)
@@ -280,8 +297,7 @@ create table motivos_descuento (
   nombre text not null unique,
   monto integer not null check (monto > 0),
   dias_de_validez integer not null check (dias_de_validez > 0),
-  activo boolean not null default true,
-  creado_en timestamptz not null default now()
+  activo boolean not null default true
 );
 
 create table descuentos (
@@ -292,23 +308,21 @@ create table descuentos (
   vence_en timestamptz not null,
   reserva_origen_id uuid references usuarios_sesiones,
   reserva_uso_id uuid unique references usuarios_sesiones,
-  creado_en timestamptz not null default now(),
   unique (usuario_id, motivo_id, reserva_origen_id)
 );
 
 -- ───────────── Después de la sesión ─────────────
 
 create table resenas (
-  id uuid primary key default gen_random_uuid(),
-  reserva_id uuid not null unique references usuarios_sesiones,
+  reserva_id uuid primary key references usuarios_sesiones,
   calificacion smallint not null check (calificacion between 1 and 5),
   comentario text,
   oculta_por integer references usuarios,
   motivo_ocultamiento text,
-  creado_en timestamptz not null default now(),
-  check (oculta_por is null or motivo_ocultamiento is not null)
+  check (num_nulls(oculta_por, motivo_ocultamiento) in (0, 2))
 );
 
+-- Está resuelto cuando tiene solución
 create table reportes (
   id uuid primary key default gen_random_uuid(),
   sesion_id uuid not null references sesiones,
@@ -317,12 +331,57 @@ create table reportes (
     tipo in ('no_se_dio', 'ausencia', 'atraso', 'asistencia_mal_registrada', 'mala_conducta', 'otro')
   ),
   descripcion text not null,
-  estado text not null default 'abierto' check (estado in ('abierto', 'resuelto')),
   solucion text,
   atendido_por integer references usuarios,
-  creado_en timestamptz not null default now(),
-  check (estado <> 'resuelto' or num_nulls(solucion, atendido_por) = 0)
+  enviado_en timestamptz not null default now(), -- hay 3 días para reclamar (HU-35)
+  check (num_nulls(solucion, atendido_por) in (0, 2))
 );
 create index on reportes (sesion_id);
+
+-- ───────────── Auditoría ─────────────
+
+-- Cuándo se creó, editó o borró cada registro. No guarda los valores, que pueden ser datos personales
+create table auditoria (
+  id bigint generated always as identity primary key,
+  tabla text not null,
+  registro text not null,
+  accion text not null check (accion in ('crear', 'editar', 'borrar')),
+  ocurrio_en timestamptz not null default now()
+);
+create index on auditoria (tabla, registro);
+
+create function registrar_auditoria() returns trigger language plpgsql as $$
+declare
+  fila jsonb := to_jsonb(coalesce(new, old));
+begin
+  insert into auditoria (tabla, registro, accion) values (
+    tg_table_name,
+    (select string_agg(fila ->> columna, ',') from unnest(tg_argv) as columna),
+    case tg_op when 'INSERT' then 'crear' when 'UPDATE' then 'editar' else 'borrar' end
+  );
+  return null;
+end $$;
+
+-- Se activa en todas las tablas, menos en las de datos que vencen solos
+do $$
+declare
+  tabla record;
+begin
+  for tabla in
+    select indrelid::regclass as nombre, string_agg(quote_literal(attname), ', ') as columnas_de_la_llave
+    from pg_index
+    join pg_class on pg_class.oid = indrelid
+    join pg_attribute on attrelid = indrelid and attnum = any (indkey)
+    where indisprimary
+      and relnamespace = 'public'::regnamespace
+      and relname not in ('auditoria', 'accesos', 'registros_pendientes', 'recuperaciones_contrasena')
+    group by indrelid
+  loop
+    execute format(
+      'create trigger auditar after insert or update or delete on %s for each row execute function registrar_auditoria(%s)',
+      tabla.nombre, tabla.columnas_de_la_llave
+    );
+  end loop;
+end $$;
 
 commit;
