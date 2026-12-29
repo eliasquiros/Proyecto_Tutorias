@@ -18,7 +18,7 @@ Fecha de las decisiones: diciembre de 2026. Precios en dólares, con tipo de cam
 |---|---|---|---|---|
 | Frontend y backend | Cloudflare Workers, plan gratuito | $0 | Baja | 100.000 solicitudes al día; el plan de $5 sube a 10 millones al mes |
 | Base de datos | Neon Launch (PostgreSQL) | ~$1–10, según actividad | Baja | Crece con el uso; migrable a otro PostgreSQL |
-| Inicio de sesión | Better Auth en la app, con enlace por correo, contraseña y, más adelante, Google | $0 | Media | Sin límite de usuarios; los datos son propios |
+| Inicio de sesión | Better Auth en la app, con contraseña o Google | $0 | Media | Sin límite de usuarios; los datos son propios |
 | Comprobantes de pago | Cloudflare R2 | $0 (10 GB gratis) | Baja | $0,015 por GB adicional |
 | Correos de la app | Resend, plan gratuito | $0 | Baja | 3.000 al mes y 100 al día; Pro a $20 para 50.000 |
 | Dominio y DNS | Cloudflare Registrar | ~$0,90 | Muy baja | No aplica |
@@ -51,14 +51,15 @@ Fecha de las decisiones: diciembre de 2026. Precios en dólares, con tipo de cam
   - **Cloudflare D1:** $0 y un solo proveedor, pero usa SQLite, tiene un máximo de 10 GB y complica migrar a PostgreSQL.
 
 ### D3. Inicio de sesión con correo y contraseña
-- **Decisión:** Better Auth dentro de la app. La cuenta se crea al confirmar el correo con un enlace, y después se entra con contraseña o con otro enlace. Google se agrega más adelante. Se acepta cualquier correo.
-- **Por qué:** entrar no depende de que llegue un correo cada vez, y los usuarios quedan en la base de datos propia. Confirmar el correo antes de pedir los demás datos evita revelar si un correo ya tiene cuenta.
+- **Decisión:** Better Auth dentro de la app. La persona se registra primero y su cuenta se crea al confirmar el correo. Después entra con contraseña y, si la olvida, crea otra desde un enlace al correo. También se puede entrar con Google: la cuenta se crea al volver de Google y la persona completa sus datos antes de usar las páginas privadas. Si su correo ya tiene cuenta, entra a esa misma. Se acepta cualquier correo.
+- **Por qué:** entrar no depende de que llegue un correo cada vez, y los usuarios quedan en la base de datos propia. Confirmar el correo al final hace más corto el inicio. El registro responde igual si el correo ya tiene cuenta, y para confirmarlo se pide la contraseña, así nadie deja lista una cuenta con el correo de otra persona.
 - **Costo de la decisión:** de las contraseñas se guarda solo el hash, y calcular uno seguro puede superar los 10 ms de procesamiento del plan gratuito de Workers. Hay que medirlo antes de publicar; si lo supera, se necesita el plan de $5 al mes.
 - **Cambio:** reemplaza la decisión inicial de no usar contraseñas.
 - **Roles:** usuario, que es el rol por defecto, y administrador. Ser tutor no es un rol: depende de tener cursos aprobados. Ver [MODELO_DE_DATOS.md](MODELO_DE_DATOS.md).
 - **Descartado:**
   - **Cloudflare Zero Trust:** es para usuarios internos, con máximo 50 en el plan gratuito.
   - **Autenticación administrada por Neon:** ata más a Neon y no permite verificación en dos pasos ni plugins propios.
+  - **Pedirle a Google la fecha de nacimiento:** es un permiso sensible que Google debe aprobar, y el dato puede faltar o venir sin año.
   - **Exigir correo del TEC:** sugeriría un vínculo con la institución que no existe.
 
 ### D4. Archivos en Cloudflare R2
@@ -67,7 +68,7 @@ Fecha de las decisiones: diciembre de 2026. Precios en dólares, con tipo de cam
 - **Regla:** comprimir las imágenes y borrar los comprobantes después de un plazo definido.
 
 ### D5. Correos con Resend
-- **Decisión:** confirmaciones, recordatorios, cancelaciones y enlaces de acceso.
+- **Decisión:** confirmaciones, recordatorios, cancelaciones y enlaces para confirmar la cuenta o recuperar la contraseña.
 - **Regla:** ningún dato depende de que un correo llegue. Si un envío falla, se reintenta.
 - **Cambio previsto:** pasar a Resend Pro si se superan 100 correos al día.
 
@@ -106,6 +107,7 @@ Antes del lanzamiento se practica una restauración completa.
 - **Plan B manual:** aviso en la app y reservas por WhatsApp, registradas después en el sistema.
 - **Congelamiento:** no se publican cambios grandes en semana de exámenes.
 - **Pruebas** en un entorno separado con una copia de la base de datos.
+- **Pendiente:** pruebas automáticas del registro, del ingreso con contraseña y con Google, y de las cuentas eliminadas. Hoy solo se prueban las validaciones. Propuesta por aprobar: PGlite, una base de datos en memoria que no toca datos reales.
 
 **Regla:** ninguna caída debe dejar a un estudiante sin su tutoría.
 

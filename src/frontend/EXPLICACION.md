@@ -2,14 +2,15 @@
 
 El frontend es lo que el usuario ve y usa: páginas, botones y formularios. Las reglas del servicio y los datos están en [src/backend](../backend/EXPLICACION.md).
 
-Por ahora solo hay una página de inicio provisional y una pantalla de error.
+Por ahora hay una página de inicio provisional, una pantalla de error y pantallas de prueba para las cuentas.
 
 ## Qué hay en cada lugar
 
 | Lugar | Para qué sirve |
 |---|---|
 | `routes.ts` | La lista de direcciones del sitio y la página que abre cada una |
-| `routes/` | Las páginas, con un archivo por página |
+| `routes/` | Las páginas, con un archivo por página. También las direcciones sin pantalla, como el regreso de Google |
+| `temporal/` | Pantallas simples, sin diseño, para probar el backend. Cada una se borra cuando existe su página definitiva en `routes/` |
 | `components/` | Piezas que se repiten en varias páginas, como botones o tarjetas, y las que vienen de shadcn/ui |
 | `root.tsx` | Lo que comparten todas las páginas y la pantalla que aparece cuando algo falla |
 | `entry.server.tsx` | Prepara cada página en el servidor antes de enviarla al navegador |

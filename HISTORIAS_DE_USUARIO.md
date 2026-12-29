@@ -60,22 +60,29 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 
 ### HU-05. Entrar con Google
 **Importante** · Como usuario, quiero entrar con mi cuenta de Google, para no crear otra contraseña.
-- La primera vez se crea la cuenta; después se entra a la misma.
+- La primera vez se crea la cuenta y completo mis datos (HU-07); después se entra a la misma.
+- Si mi correo ya tiene cuenta con contraseña, entro a esa misma y me sirven las dos formas.
 - Se acepta cualquier cuenta de Google, sin exigir correo del TEC.
 - Si se cancela o falla el ingreso, se muestra un mensaje y se puede reintentar.
-- *Mientras tanto:* se entra con el correo (HU-06) o con contraseña (HU-67).
+- *Mientras tanto:* se entra con contraseña (HU-67).
 
-### HU-06. Entrar con un enlace al correo
-**Esencial** · Como usuario, quiero recibir un enlace de acceso en mi correo, para crear mi cuenta o entrar si olvidé mi contraseña.
+### HU-06. Recuperar mi contraseña
+**Esencial** · Como usuario, quiero recibir un enlace en mi correo para crear una contraseña nueva, para volver a entrar si la olvidé.
 - El enlace sirve una sola vez y el correo indica cuándo vence.
+- La contraseña nueva cumple las mismas reglas que al registrarse (HU-07).
 - Si no llega o venció, puedo pedir otro y se me sugiere revisar el correo no deseado.
-- Si ese correo ya tiene cuenta con Google, entro a la misma cuenta.
+- Al guardar la contraseña nueva entro a mi cuenta, y se cierran las sesiones abiertas en otros dispositivos.
+- Si entraba con Google, también puedo crear una contraseña para la misma cuenta.
 - La respuesta es la misma tenga o no cuenta ese correo.
 
 ### HU-07. Completar mis datos y aceptar las condiciones
 **Esencial** · Como usuario nuevo, quiero completar solo los datos necesarios, para empezar sin llenar formularios largos.
-- Después de confirmar mi correo, se piden nombre, apellidos, nombre de usuario, contraseña, fecha de nacimiento y teléfono, y se explica para qué se usan.
-- A quien entra con Google no se le pide contraseña.
+- Primero completo el registro: nombre, apellidos, fecha de nacimiento, correo, nombre de usuario y contraseña. Se explica para qué se usan.
+- Al final confirmo mi correo con un enlace y mi contraseña. Hasta entonces la cuenta no se crea, y puedo pedir que me lo envíen otra vez.
+- Si el correo ya tiene cuenta, la pantalla no lo dice: se avisa a su dueño por correo.
+- Solo puedo registrarme si ya cumplí 18 años, también si entro con Google.
+- La contraseña lleva de 10 a 128 caracteres, con al menos 2 números y un símbolo. Se rechaza si es fácil de adivinar: basada en mis datos, en palabras comunes o en series como 12345.
+- A quien entra con Google no se le pide contraseña ni confirmar el correo. Hasta completar sus datos no puede usar las páginas privadas.
 - El nombre de usuario no se puede repetir. Si está ocupado, se me avisa sin perder lo que escribí.
 - Puedo escribir el código de invitación de otra persona (HU-68).
 - Mi cuenta se crea como usuario normal; el rol no se muestra ni se puede elegir.
@@ -83,8 +90,8 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - Al terminar, vuelvo a lo que estaba haciendo, por ejemplo una reserva.
 
 ### HU-08. Editar mis datos
-**Importante** · Como usuario, quiero corregir mi nombre, apellidos o teléfono, para que el tutor o el equipo puedan contactarme.
-- Puedo cambiar nombre, apellidos y teléfono.
+**Importante** · Como usuario, quiero corregir mi nombre o apellidos, para que el tutor y el equipo me identifiquen bien.
+- Puedo cambiar nombre y apellidos.
 - Se me confirma que el cambio se guardó.
 - *Mientras tanto:* se pide el cambio por el medio de contacto.
 
@@ -116,7 +123,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 - Puedo usar mi correo o mi nombre de usuario.
 - Si algo no coincide, el mensaje es el mismo y no indica cuál dato falló ni si la cuenta existe.
 - Tras varios intentos seguidos, debo esperar antes de probar de nuevo.
-- Si la olvidé, puedo entrar con un enlace al correo (HU-06).
+- Si la olvidé, puedo crear otra desde mi correo (HU-06).
 
 ---
 
@@ -199,7 +206,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 ### HU-24. Seguir el avance del grupo
 **Esencial** · Como integrante, quiero ver cuántas personas han pagado, para saber si la sesión se hará.
 - Veo cuántas se unieron, cuántas tienen el pago aprobado, cuántas faltan para llegar a 4 y la fecha límite.
-- No se muestran los comprobantes ni los teléfonos de los demás.
+- No se muestran los comprobantes ni los correos de los demás.
 - Quien no paga a tiempo pierde su cupo, que vuelve a abrirse mientras el grupo siga vigente.
 
 ### HU-25. Saber qué pasa si el grupo no se completa
@@ -316,7 +323,7 @@ Describe qué necesita cada persona que usa la plataforma y para qué. Se basa e
 ### HU-38. Postularme como tutor
 **Importante** · Como estudiante con buen dominio de un curso, quiero postularme, para generar ingresos.
 - Veo los requisitos antes de empezar (P4).
-- Indico cursos, nota obtenida, prueba de la nota y una presentación.
+- Indico cursos, nota obtenida, prueba de la nota, una presentación y un teléfono para que el equipo me contacte.
 - La prueba de la nota solo la ven los administradores.
 - *Mientras tanto:* el equipo recluta a los primeros tutores directamente.
 
@@ -553,7 +560,7 @@ El atraso del estudiante cuenta como tiempo de su sesión: si era de 2 a 4 y lle
 
 ## Decisiones pendientes
 
-**Bloquean el inicio de las etapas 3 y 4:** P1, P2 y P7. La P3 ya se resolvió en la [política de cancelación](#política-de-cancelación).
+**Bloquean el inicio de las etapas 3 y 4:** P1, P2 y P7. La P3 ya se resolvió en la [política de cancelación](#política-de-cancelación), y la P10, en la HU-07: hay que tener 18 años cumplidos.
 
 | # | Decisión | Afecta a |
 |---|---|---|
@@ -565,7 +572,6 @@ El atraso del estudiante cuenta como tiempo de su sesión: si era de 2 a 4 y lle
 | P7 | Plazo máximo para revisar pagos | HU-27 |
 | P8 | Cómo se contactan tutor y estudiante el día de la sesión, y si se comparten teléfonos | HU-30 |
 | P9 | Cuánto tiempo se guardan comprobantes, pruebas de nota y datos personales | HU-04, HU-12 |
-| P10 | Si se aceptan menores de edad y con qué condiciones | Términos y registro |
 | P11 | Obligaciones tributarias: quién emite comprobante y por qué monto. Requiere asesoría | Pagos y comisión |
 | P12 | Quién paga el espacio y qué pasa con ese costo si se cancela | HU-17, HU-21 |
 | P13 | Quién atiende el contacto y en cuánto tiempo, sobre todo en semanas de exámenes | HU-02 |

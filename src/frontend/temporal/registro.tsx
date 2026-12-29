@@ -1,0 +1,60 @@
+import { data, Form, useNavigation } from "react-router";
+import { registrarse } from "~/backend/modules/cuentas/cuentas.service";
+import type { Route } from "./+types/registro";
+import { BotonDeGoogle } from "./boton-de-google";
+import { CampoDeContrasenaNueva } from "./campo-de-contrasena-nueva";
+import { AceptarCondiciones, CamposPersonales, leerDatosPersonales } from "./campos-personales";
+
+export async function action({ request }: Route.ActionArgs) {
+  const formulario = await request.formData();
+  const { error } = await registrarse(
+    request,
+    {
+      ...leerDatosPersonales(formulario),
+      correo: String(formulario.get("correo") ?? ""),
+      contrasena: String(formulario.get("contrasena") ?? ""),
+    },
+    formulario.has("aceptaCondiciones"),
+    new URL(request.url).searchParams.get("volverA"),
+  );
+  return data({ error }, { status: error ? 400 : 200 });
+}
+
+export default function Registro({ actionData }: Route.ComponentProps) {
+  const enviando = useNavigation().state !== "idle";
+  const registroEnviado = Boolean(actionData && !actionData.error);
+
+  return (
+    <>
+      <h1 className="text-2xl font-semibold">{registroEnviado ? "Confirmá tu correo" : "Crear cuenta"}</h1>
+      {registroEnviado && (
+        <div role="status" className="mt-4 grid gap-2">
+          <p>
+            Ya casi terminás. Te enviamos un correo con un enlace para confirmar tu cuenta, que vence en 24 horas. Si no
+            llega, revisá el correo no deseado.
+          </p>
+          <button form="formularioDeRegistro" disabled={enviando} className="border p-2">
+            {enviando ? "Enviando…" : "Enviar otro correo"}
+          </button>
+        </div>
+      )}
+      {/* Se oculta en lugar de quitarse, para poder enviar otro correo sin escribir todo de nuevo */}
+      <div hidden={registroEnviado}>
+        <p className="mt-2">
+          Tu nombre sirve para que el tutor sepa quién sos, y el correo, para avisarte sobre tus sesiones. Con el correo
+          o el nombre de usuario y la contraseña vas a poder entrar. La fecha de nacimiento sirve para confirmar tu edad.
+        </p>
+        <BotonDeGoogle />
+        <Form id="formularioDeRegistro" method="post" className="mt-4 grid gap-2">
+          <CamposPersonales />
+          <label htmlFor="correo">Correo</label>
+          <input id="correo" name="correo" type="email" autoComplete="email" required className="border p-2" />
+          <CampoDeContrasenaNueva etiqueta="Contraseña" />
+          <AceptarCondiciones />
+          <button disabled={enviando} className="border p-2">{enviando ? "Registrando…" : "Registrarme"}</button>
+        </Form>
+        {actionData?.error && <p role="alert" className="mt-4">{actionData.error}</p>}
+      </div>
+    </>
+  );
+}

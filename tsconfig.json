@@ -22,6 +22,8 @@
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    // Las pruebas se ejecutan con Node, que exige la extensión en los import
+    "allowImportingTsExtensions": true
   }
 }
